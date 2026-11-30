@@ -10,6 +10,7 @@ public record ServiceRequest(
         String description,
         String categorie,
         int dureeEstimee,
+        @jakarta.validation.constraints.PositiveOrZero Integer delaiAnnulationMinutes,
         Double prixIndicatif,
         Boolean disponibilite,
         Boolean necessiteSupervision,

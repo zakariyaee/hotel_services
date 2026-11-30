@@ -11,6 +11,7 @@ public record AdminUtilisateurResponse(
         Role role,
         Long idDepartement,
         String departementNom,
-        String poste
+        String poste,
+        boolean actif
 ) {}
 

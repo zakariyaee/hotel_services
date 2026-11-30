@@ -8,6 +8,7 @@ export interface Demande {
   referenceDemande?: string;
   dateCreation?: string;
   dateModification?: string;
+  limiteAnnulation?: string;
   datePriseEnCharge?: string;
   dateDebutTraitement?: string;
   dateResolution?: string;

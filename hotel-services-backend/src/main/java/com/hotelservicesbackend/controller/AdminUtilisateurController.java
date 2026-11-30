@@ -2,6 +2,8 @@ package com.hotelservicesbackend.controller;
 
 import com.hotelservicesbackend.dto.admin.AdminUtilisateurRequest;
 import com.hotelservicesbackend.dto.admin.AdminUtilisateurResponse;
+import com.hotelservicesbackend.dto.competence.EmployeCompetenceRequest;
+import com.hotelservicesbackend.dto.competence.EmployeCompetenceResponse;
 import com.hotelservicesbackend.service.AdminUtilisateurService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -51,6 +53,11 @@ public class AdminUtilisateurController {
         service.deleteUtilisateur(id);
     }
 
+    @PatchMapping("/{id}/reactivate")
+    public ResponseEntity<AdminUtilisateurResponse> reactivate(@PathVariable Long id) {
+        return ResponseEntity.ok(service.reactivateUtilisateur(id));
+    }
+
     @PostMapping("/{idUtilisateur}/assign-departement/{idDepartement}")
     public ResponseEntity<AdminUtilisateurResponse> assignDepartement(
             @PathVariable Long idUtilisateur,
@@ -65,6 +72,25 @@ public class AdminUtilisateurController {
     public ResponseEntity<AdminUtilisateurResponse> unassignDepartement(@PathVariable Long idUtilisateur) {
         AdminUtilisateurResponse response = service.unassignDepartement(idUtilisateur);
         return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/{idUtilisateur}/competences")
+    public List<EmployeCompetenceResponse> getCompetences(@PathVariable Long idUtilisateur) {
+        return service.getCompetences(idUtilisateur);
+    }
+
+    @PostMapping("/{idUtilisateur}/competences")
+    public ResponseEntity<EmployeCompetenceResponse> assignCompetence(
+            @PathVariable Long idUtilisateur,
+            @Valid @RequestBody EmployeCompetenceRequest request
+    ) {
+        return ResponseEntity.ok(service.assignCompetence(idUtilisateur, request));
+    }
+
+    @DeleteMapping("/{idUtilisateur}/competences/{idCompetence}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void removeCompetence(@PathVariable Long idUtilisateur, @PathVariable Long idCompetence) {
+        service.removeCompetence(idUtilisateur, idCompetence);
     }
 }
 

@@ -34,7 +34,9 @@ export class EmployeDashboardComponent implements OnInit, OnDestroy {
 
   private readonly refreshOnNewDemand = effect(() => {
     const latest = this.wsNotif.notifications()[0];
-    if (latest?.type === 'NOUVELLE_DEMANDE' && latest.idDemande) {
+    if (latest?.type === 'TACHE_ANNULEE' || latest?.type === 'TACHE_ASSIGNEE_EMPLOYE') {
+      this.loadAll();
+    } else if (latest?.type === 'NOUVELLE_DEMANDE' && latest.idDemande) {
       this.loadAvailablePool();
     }
   });
@@ -57,7 +59,7 @@ export class EmployeDashboardComponent implements OnInit, OnDestroy {
   loadAll(): void {
     this.isLoading.set(true);
     this.staffApi.getMyTasks().subscribe({
-      next: data => { this.myTasks.set(data); this.isLoading.set(false); },
+      next: data => { this.myTasks.set(data.filter(t => t.statut !== 'ANNULEE')); this.isLoading.set(false); },
       error: () => this.isLoading.set(false),
     });
     this.loadAvailablePool();
@@ -74,6 +76,13 @@ export class EmployeDashboardComponent implements OnInit, OnDestroy {
     this.staffApi.claimTask(id).subscribe({
       next: () => { this.showToast('Tâche prise en charge !', false); this.loadAll(); },
       error: (err) => this.showToast(err.error?.message || 'Erreur lors de la prise en charge.', true),
+    });
+  }
+
+  startTask(id: number): void {
+    this.staffApi.startTask(id).subscribe({
+      next: () => this.loadAll(),
+      error: () => { this.showToast('Impossible de démarrer cette intervention.', true); this.loadAll(); },
     });
   }
 
@@ -118,7 +127,7 @@ export class EmployeDashboardComponent implements OnInit, OnDestroy {
     switch (s) {
       case 'EN_ATTENTE': return 'En attente';
       case 'EN_COURS': return 'En cours';
-      case 'PRISE_EN_CHARGE': return 'Prise en charge';
+      case 'PRISE_EN_CHARGE': return 'Affectée';
       case 'TERMINEE': return 'Terminée';
       case 'REJETEE': return 'Rejetée';
       default: return s;

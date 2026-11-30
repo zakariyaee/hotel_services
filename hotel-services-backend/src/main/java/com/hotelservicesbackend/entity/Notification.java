@@ -34,6 +34,9 @@ public class Notification {
 
     private LocalDateTime dateLecture;
 
+    @Column(unique = true, length = 90)
+    private String cleAlerte;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)
     private StatutNotification statutEnvoi;

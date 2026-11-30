@@ -129,33 +129,49 @@ public class StaffService {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Seul un employé de terrain (rôle EMPLOYE) peut auto-prendre en charge une tâche.");
         }
 
-        Demande demande = demandeRepository.findById(idDemande)
+        Demande demande = demandeRepository.verrouillerPourSuivi(idDemande)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Demande introuvable: " + idDemande));
 
         if (demande.getService() != null && demande.getService().isNecessiteSupervision()) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Cette tâche nécessite l'affectation formelle par un superviseur (Personnel).");
         }
 
-        if (demande.getEmployeAssigne() != null) {
+        if (demande.getStatut() != StatutDemande.EN_ATTENTE || demande.getEmployeAssigne() != null) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Cette tâche a déjà été prise par un autre employé.");
         }
 
         StatutDemande ancienStatut = demande.getStatut();
         demande.setEmployeAssigne(employe);
-        demande.setStatut(StatutDemande.EN_COURS);
+        demande.setStatut(StatutDemande.PRISE_EN_CHARGE);
         demande.setDatePriseEnCharge(LocalDateTime.now());
         demande.setDateModification(LocalDateTime.now());
 
         Demande saved = demandeRepository.save(demande);
         historiqueDemandeService.record(saved, ancienStatut, saved.getStatut(), email, "Demande prise en charge");
-        try { notificationService.notifyTaskClaimed(saved, employe); } catch (Exception ignored) {}
+        notificationService.notifyTaskAssigned(saved, employe, employe);
         return mapToStaffDemandeResponse(saved);
+    }
+
+    @Transactional
+    public StaffDemandeResponse startTask(Long idDemande, String email) {
+        Demande d = demandeRepository.verrouillerPourSuivi(idDemande).orElseThrow(() ->
+                new ResponseStatusException(HttpStatus.NOT_FOUND, "Demande introuvable"));
+        if (d.getEmployeAssigne() == null || !email.equals(d.getEmployeAssigne().getEmail()))
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Cette intervention ne vous est pas affectée.");
+        if (d.getStatut() != StatutDemande.PRISE_EN_CHARGE)
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Cette intervention ne peut plus démarrer.");
+        d.setStatut(StatutDemande.EN_COURS);
+        d.setDateDebutTraitement(LocalDateTime.now());
+        d.setDateModification(d.getDateDebutTraitement());
+        historiqueDemandeService.record(d, StatutDemande.PRISE_EN_CHARGE, d.getStatut(), email, "Intervention démarrée");
+        notificationService.notifyTaskClaimed(d, d.getEmployeAssigne());
+        return mapToStaffDemandeResponse(d);
     }
 
     @Transactional
     public StaffDemandeResponse completeTask(Long idDemande, String email) {
         Employe employe = getEmployeByEmail(email);
-        Demande demande = demandeRepository.findById(idDemande)
+        Demande demande = demandeRepository.verrouillerPourSuivi(idDemande)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Demande introuvable: " + idDemande));
 
         // V?rification des rôles : Seul l'employé assigné, un superviseur (Personnel) ou un admin peut clore la tâche
@@ -168,13 +184,17 @@ public class StaffService {
         }
 
         StatutDemande ancienStatut = demande.getStatut();
+        if (ancienStatut != StatutDemande.EN_COURS)
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "L’intervention doit être en cours.");
         demande.setStatut(StatutDemande.TERMINEE);
         demande.setDateResolution(LocalDateTime.now());
         demande.setDateCloture(LocalDateTime.now());
         demande.setDateModification(LocalDateTime.now());
 
-        if (demande.getDatePriseEnCharge() != null) {
-            long minutes = Duration.between(demande.getDatePriseEnCharge(), LocalDateTime.now()).toMinutes();
+        LocalDateTime debut = demande.getDateDebutTraitement() != null
+                ? demande.getDateDebutTraitement() : demande.getDatePriseEnCharge();
+        if (debut != null) {
+            long minutes = Duration.between(debut, LocalDateTime.now()).toMinutes();
             demande.setTempsTraitementReel((int) minutes);
         } else if (demande.getDateCreation() != null) {
             long minutes = Duration.between(demande.getDateCreation(), LocalDateTime.now()).toMinutes();
@@ -276,7 +296,7 @@ public class StaffService {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Seul un membre du personnel ou un administrateur peut affecter des tâches.");
         }
 
-        Demande demande = demandeRepository.findById(idDemande)
+        Demande demande = demandeRepository.verrouillerPourSuivi(idDemande)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Demande introuvable: " + idDemande));
 
         Employe assignee = employeRepository.findById(idEmploye)
@@ -288,8 +308,10 @@ public class StaffService {
         }
 
         StatutDemande ancienStatut = demande.getStatut();
+        if (ancienStatut != StatutDemande.EN_ATTENTE && ancienStatut != StatutDemande.PRISE_EN_CHARGE)
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Cette demande ne peut plus être affectée.");
         demande.setEmployeAssigne(assignee);
-        demande.setStatut(StatutDemande.EN_COURS);
+        demande.setStatut(StatutDemande.PRISE_EN_CHARGE);
         demande.setDatePriseEnCharge(LocalDateTime.now());
         demande.setDateModification(LocalDateTime.now());
 
@@ -430,10 +452,10 @@ public class StaffService {
 
     @Transactional
     public StaffDemandeResponse receptionRejectDemand(Long idDemande, String motif, String receptionistEmail) {
-        Demande demande = demandeRepository.findById(idDemande)
+        Demande demande = demandeRepository.verrouillerPourSuivi(idDemande)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Demande introuvable: " + idDemande));
 
-        if (demande.getStatut() == StatutDemande.TERMINEE) {
+        if (demande.getStatut() == StatutDemande.TERMINEE || demande.getStatut() == StatutDemande.ANNULEE) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Impossible de rejeter une demande déjà terminée.");
         }
 

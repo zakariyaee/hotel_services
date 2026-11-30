@@ -9,6 +9,7 @@ import java.util.List;
 
 @Repository
 public interface NotificationRepository extends JpaRepository<Notification, Long> {
+    boolean existsByCleAlerte(String cleAlerte);
     List<Notification> findByUtilisateur_IdUtilisateur(Long idUtilisateur);
     List<Notification> findByUtilisateur_IdUtilisateurOrderByDateCreationDesc(Long idUtilisateur);
     long countByUtilisateur_IdUtilisateurAndDateLectureIsNull(Long idUtilisateur);

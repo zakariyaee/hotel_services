@@ -11,8 +11,15 @@ import java.util.Optional;
 
 @Repository
 public interface DemandeRepository extends JpaRepository<Demande, Long> {
+    @org.springframework.data.jpa.repository.Query("select d.idDemande from Demande d where d.statut in :statuts")
+    List<Long> findIdsPourSuivi(Collection<StatutDemande> statuts);
+
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @org.springframework.data.jpa.repository.Query("select d from Demande d where d.idDemande = :id")
+    Optional<Demande> verrouillerPourSuivi(Long id);
     Optional<Demande> findByReferenceDemande(String referenceDemande);
     List<Demande> findByClient_IdUtilisateur(Long idClient);
+    boolean existsByClient_IdUtilisateur(Long idClient);
     List<Demande> findByService_IdService(Long idService);
     List<Demande> findByStatut(StatutDemande statut);
 

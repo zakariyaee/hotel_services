@@ -31,6 +31,10 @@ export class AdminUtilisateurService {
     return this.http.delete<void>(`${this.apiUrl}/${id}`);
   }
 
+  reactivate(id: number): Observable<AdminUtilisateur> {
+    return this.http.patch<AdminUtilisateur>(`${this.apiUrl}/${id}/reactivate`, {});
+  }
+
   assignDepartement(idUtilisateur: number, idDepartement: number, poste?: string): Observable<AdminUtilisateur> {
     const url = poste
       ? `${this.apiUrl}/${idUtilisateur}/assign-departement/${idDepartement}?poste=${encodeURIComponent(poste)}`

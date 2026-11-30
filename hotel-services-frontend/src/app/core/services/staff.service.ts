@@ -37,6 +37,10 @@ export class StaffService {
     return this.http.post<StaffDemande>(`${this.baseUrl}/employe/tasks/${idDemande}/claim`, {});
   }
 
+  startTask(id: number): Observable<StaffDemande> {
+    return this.http.post<StaffDemande>(`${this.baseUrl}/employe/tasks/${id}/start`, {});
+  }
+
   completeTask(idDemande: number): Observable<StaffDemande> {
     return this.http.post<StaffDemande>(`${this.baseUrl}/employe/tasks/${idDemande}/complete`, {});
   }

@@ -52,6 +52,7 @@ public class ServiceHotelService {
         service.setDescription(dto.description());
         service.setCategorie(dto.categorie() != null ? dto.categorie() : "Général");
         service.setDureeEstimee(dto.dureeEstimee() > 0 ? dto.dureeEstimee() : 30);
+        if (dto.delaiAnnulationMinutes() != null) service.setDelaiAnnulationMinutes(dto.delaiAnnulationMinutes());
         service.setPrixIndicatif(dto.prixIndicatif());
         service.setDisponibilite(dto.disponibilite() != null ? dto.disponibilite() : true);
         service.setNecessiteSupervision(dto.necessiteSupervision() != null ? dto.necessiteSupervision() : false);
@@ -71,6 +72,7 @@ public class ServiceHotelService {
         service.setDescription(dto.description());
         service.setCategorie(dto.categorie() != null ? dto.categorie() : service.getCategorie());
         service.setDureeEstimee(dto.dureeEstimee());
+        if (dto.delaiAnnulationMinutes() != null) service.setDelaiAnnulationMinutes(dto.delaiAnnulationMinutes());
         service.setPrixIndicatif(dto.prixIndicatif());
         service.setDisponibilite(dto.disponibilite() != null ? dto.disponibilite() : service.isDisponibilite());
         service.setNecessiteSupervision(dto.necessiteSupervision() != null ? dto.necessiteSupervision() : service.isNecessiteSupervision());
@@ -97,6 +99,7 @@ public class ServiceHotelService {
                 s.getDescription(),
                 s.getCategorie() != null ? s.getCategorie() : "Services Généraux",
                 s.getDureeEstimee(),
+                s.getDelaiAnnulationMinutes(),
                 s.getPrixIndicatif(),
                 s.isDisponibilite(),
                 s.isNecessiteSupervision(),

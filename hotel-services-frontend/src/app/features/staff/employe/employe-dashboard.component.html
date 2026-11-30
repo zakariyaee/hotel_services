@@ -119,7 +119,10 @@
                   @if (task.enRetard) {
                     <span class="late-badge">⚠ +{{ task.retardMinutes }} min retard</span>
                   }
-                  @if (task.statut === 'EN_COURS' || task.statut === 'PRISE_EN_CHARGE') {
+                  @if (task.statut === 'PRISE_EN_CHARGE') {
+                    <button class="btn-claim" (click)="startTask(task.idDemande)">Démarrer l’intervention</button>
+                  }
+                  @if (task.statut === 'EN_COURS') {
                     <button class="btn-complete" (click)="completeTask(task.idDemande)">✓ Terminer</button>
                   }
                 </div>

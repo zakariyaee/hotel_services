@@ -50,6 +50,7 @@ UPDATE utilisateur SET role = 'RECEPTIONNISTE', mot_de_passe = '$2a$10$OP1PWFyku
 UPDATE utilisateur SET role = 'EMPLOYE', mot_de_passe = '$2a$10$OP1PWFykuvQk5/f6Ypo8c.wRXELr0KoQNboHfFRwn9V1kd9xIEOUK' WHERE email IN ('lucas.agent@hotel.com', 'yasmine.agent@hotel.com');
 UPDATE utilisateur SET role = 'PERSONNEL', mot_de_passe = '$2a$10$OP1PWFykuvQk5/f6Ypo8c.wRXELr0KoQNboHfFRwn9V1kd9xIEOUK' WHERE email IN ('karim.personnel@hotel.com', 'sarah.personnel@hotel.com');
 UPDATE utilisateur SET role = 'ADMIN', mot_de_passe = '$2a$10$pf6wjVAzogvAX1VcsGHdXORtQ7Fv8Rf/V51BhBCj9OTRoeSY5sKp6' WHERE email = 'admin@hotel.com';
+UPDATE utilisateur SET actif = 1 WHERE actif IS NULL;
 
 -- Client (id_utilisateur = 1)
 INSERT IGNORE INTO client (id_utilisateur, reservation_statut, langue_preferee, preference_notification) VALUES

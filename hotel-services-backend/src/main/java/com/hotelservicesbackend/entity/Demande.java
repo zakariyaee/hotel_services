@@ -33,6 +33,19 @@ public class Demande {
 
     private LocalDateTime dateModification;
 
+    private java.time.Instant limiteAnnulation;
+
+    public java.time.Instant getLimiteAnnulation() {
+        if (limiteAnnulation != null) return limiteAnnulation;
+        return dateCreation.atZone(java.time.ZoneId.systemDefault()).toInstant()
+                .plusSeconds(60L * (service == null ? 10 : service.getDelaiAnnulationMinutes()));
+    }
+
+    public boolean annulableA(java.time.Instant instant) {
+        return (statut == StatutDemande.EN_ATTENTE || statut == StatutDemande.PRISE_EN_CHARGE)
+                && dateDebutTraitement == null && instant.isBefore(getLimiteAnnulation());
+    }
+
     private LocalDateTime datePriseEnCharge;
 
     private LocalDateTime dateDebutTraitement;
@@ -91,6 +104,7 @@ public class Demande {
         if (dateCreation == null) {
             dateCreation = LocalDateTime.now();
         }
+        limiteAnnulation = getLimiteAnnulation();
         if (statut == null) {
             statut = StatutDemande.EN_ATTENTE;
         }

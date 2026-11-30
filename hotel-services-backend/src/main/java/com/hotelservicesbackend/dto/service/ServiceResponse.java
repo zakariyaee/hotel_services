@@ -6,6 +6,7 @@ public record ServiceResponse(
         String description,
         String categorie,
         int dureeEstimee,
+        int delaiAnnulationMinutes,
         Double prixIndicatif,
         boolean disponibilite,
         boolean necessiteSupervision,

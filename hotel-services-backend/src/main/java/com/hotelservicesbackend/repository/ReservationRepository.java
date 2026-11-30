@@ -10,5 +10,6 @@ import java.util.List;
 @Repository
 public interface ReservationRepository extends JpaRepository<Reservation, Long> {
     List<Reservation> findByClient_IdUtilisateur(Long idClient);
+    boolean existsByClient_IdUtilisateur(Long idClient);
     List<Reservation> findByStatut(StatutReservation statut);
 }

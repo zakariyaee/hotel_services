@@ -10,6 +10,7 @@ export interface AdminUtilisateur {
   idDepartement?: number;
   departementNom?: string;
   poste?: string;
+  actif?: boolean;
 }
 
 export interface CreateAdminUtilisateurDto {

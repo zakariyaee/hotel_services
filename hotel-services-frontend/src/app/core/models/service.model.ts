@@ -6,6 +6,7 @@ export interface Service {
   description?: string;
   categorie?: string;
   dureeEstimee: number;
+  delaiAnnulationMinutes?: number;
   prixIndicatif?: number;
   disponibilite: boolean;
   necessiteSupervision?: boolean;

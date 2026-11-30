@@ -2,6 +2,9 @@ package com.hotelservicesbackend.controller;
 
 import com.hotelservicesbackend.dto.service.ServiceRequest;
 import com.hotelservicesbackend.dto.service.ServiceResponse;
+import com.hotelservicesbackend.dto.competence.ServiceCompetenceRequest;
+import com.hotelservicesbackend.dto.competence.ServiceCompetenceResponse;
+import com.hotelservicesbackend.service.CompetenceService;
 import com.hotelservicesbackend.service.ServiceHotelService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -15,9 +18,11 @@ import java.util.List;
 public class ServiceController {
 
     private final ServiceHotelService service;
+    private final CompetenceService competenceService;
 
-    public ServiceController(ServiceHotelService service) {
+    public ServiceController(ServiceHotelService service, CompetenceService competenceService) {
         this.service = service;
+        this.competenceService = competenceService;
     }
 
     @GetMapping
@@ -59,5 +64,24 @@ public class ServiceController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void delete(@PathVariable Long id) {
         service.delete(id);
+    }
+
+    @GetMapping("/{id}/competences")
+    public List<ServiceCompetenceResponse> getCompetences(@PathVariable Long id) {
+        return competenceService.findRequiredForService(id);
+    }
+
+    @PostMapping("/{id}/competences")
+    public ServiceCompetenceResponse addCompetence(
+            @PathVariable Long id,
+            @Valid @RequestBody ServiceCompetenceRequest request
+    ) {
+        return competenceService.requireForService(id, request);
+    }
+
+    @DeleteMapping("/{id}/competences/{idCompetence}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void removeCompetence(@PathVariable Long id, @PathVariable Long idCompetence) {
+        competenceService.removeFromService(id, idCompetence);
     }
 }

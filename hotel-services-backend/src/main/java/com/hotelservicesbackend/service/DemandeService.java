@@ -8,14 +8,21 @@ import com.hotelservicesbackend.entity.enums.StatutDemande;
 import com.hotelservicesbackend.entity.enums.StatutReservation;
 import com.hotelservicesbackend.repository.ClientRepository;
 import com.hotelservicesbackend.repository.DemandeRepository;
+import com.hotelservicesbackend.repository.AffectationRepository;
+import com.hotelservicesbackend.repository.EmployeCompetenceRepository;
+import com.hotelservicesbackend.repository.EmployeRepository;
 import com.hotelservicesbackend.repository.ReservationRepository;
 import com.hotelservicesbackend.repository.ServiceRepository;
+import com.hotelservicesbackend.repository.ServiceCompetenceRepository;
 import com.hotelservicesbackend.repository.UtilisateurRepository;
 import org.springframework.http.HttpStatus;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
+import java.util.Comparator;
 import java.util.Collections;
 import java.util.List;
 
@@ -28,11 +35,19 @@ public class DemandeService {
     private final RealtimeNotificationService notificationService;
     private final UtilisateurRepository utilisateurRepository;
     private final HistoriqueDemandeService historiqueDemandeService;
+    private final EmployeRepository employeRepository;
+    private final EmployeCompetenceRepository employeCompetenceRepository;
+    private final ServiceCompetenceRepository serviceCompetenceRepository;
+    private final AffectationRepository affectationRepository;
 
     public DemandeService(DemandeRepository demandeRepository, ServiceRepository serviceRepository,
                           ClientRepository clientRepository, ReservationRepository reservationRepository,
                           RealtimeNotificationService notificationService, UtilisateurRepository utilisateurRepository,
-                          HistoriqueDemandeService historiqueDemandeService) {
+                          HistoriqueDemandeService historiqueDemandeService,
+                          EmployeRepository employeRepository,
+                          EmployeCompetenceRepository employeCompetenceRepository,
+                          ServiceCompetenceRepository serviceCompetenceRepository,
+                          AffectationRepository affectationRepository) {
         this.demandeRepository = demandeRepository;
         this.serviceRepository = serviceRepository;
         this.clientRepository = clientRepository;
@@ -40,6 +55,10 @@ public class DemandeService {
         this.notificationService = notificationService;
         this.utilisateurRepository = utilisateurRepository;
         this.historiqueDemandeService = historiqueDemandeService;
+        this.employeRepository = employeRepository;
+        this.employeCompetenceRepository = employeCompetenceRepository;
+        this.serviceCompetenceRepository = serviceCompetenceRepository;
+        this.affectationRepository = affectationRepository;
     }
 
     public List<Demande> findAll() { return demandeRepository.findAll(); }
@@ -63,6 +82,7 @@ public class DemandeService {
         return demande;
     }
 
+    @Transactional
     public Demande create(DemandeRequest request, String requesterEmail) {
         Long serviceId = request.getServiceId();
         if (serviceId == null) {
@@ -122,16 +142,110 @@ public class DemandeService {
 
         Demande saved = demandeRepository.save(demande);
         historiqueDemandeService.record(saved, null, saved.getStatut(), requesterEmail, "Demande créée");
+
+        // Les services simples sont affectés automatiquement. Les services
+        // nécessitant une supervision restent dans le flux du superviseur.
+        if (!service.isNecessiteSupervision()) {
+            Employe employee = findBestAvailableEmployee(service);
+            if (employee != null) {
+                saved.setEmployeAssigne(employee);
+                saved.setStatut(StatutDemande.PRISE_EN_CHARGE);
+                saved.setDatePriseEnCharge(LocalDateTime.now());
+                saved.setDateModification(LocalDateTime.now());
+                saved = demandeRepository.save(saved);
+
+                Affectation affectation = new Affectation();
+                affectation.setDemande(saved);
+                affectation.setEmploye(employee);
+                // L'assigneur reste null : l'affectation est produite par le moteur automatique.
+                affectationRepository.save(affectation);
+                historiqueDemandeService.record(saved, StatutDemande.EN_ATTENTE, saved.getStatut(),
+                        "SYSTEME", "Affectation automatique à " + employee.getPrenom() + " " + employee.getNom());
+            } else {
+                try {
+                    notificationService.notifyNoEmployeeAvailable(saved);
+                } catch (Exception ignored) {
+                    // Une panne de notification ne doit pas annuler la demande.
+                }
+            }
+        }
         try {
             notificationService.notifyNewDemande(saved);
+            if (saved.getEmployeAssigne() != null) {
+                notificationService.notifyTaskAssigned(saved, saved.getEmployeAssigne(), null);
+            }
         } catch (Exception e) {
             // Ne bloque pas la création en cas d'erreur de notification
         }
         return saved;
     }
 
+    private Employe findBestAvailableEmployee(Service service) {
+        if (service.getDepartement() == null) return null;
+
+        List<ServiceCompetence> required = serviceCompetenceRepository
+                .findByService_IdService(service.getIdService()).stream()
+                .filter(ServiceCompetence::isObligatoire)
+                .toList();
+        List<StatutDemande> activeStatuses = List.of(StatutDemande.PRISE_EN_CHARGE, StatutDemande.EN_COURS);
+
+        return employeRepository.findByDepartementIdDepartement(service.getDepartement().getIdDepartement())
+                .stream()
+                .filter(employee -> employee.getRole() == com.hotelservicesbackend.entity.enums.Role.EMPLOYE
+                        || employee.getRole() == com.hotelservicesbackend.entity.enums.Role.STAFF)
+                .filter(Utilisateur::isActif)
+                .filter(this::isWithinWorkingHours)
+                .filter(this::isAvailableAgent)
+                .filter(employee -> hasRequiredCompetences(employee, required))
+                .min(Comparator
+                        .comparingLong((Employe employee) -> demandeRepository
+                                .countByEmployeAssigne_IdUtilisateurAndStatutIn(employee.getIdUtilisateur(), activeStatuses))
+                        .thenComparing(Employe::getIdUtilisateur))
+                .orElse(null);
+    }
+
+    private boolean isAvailableAgent(Employe employee) {
+        return !(employee instanceof Agent agent) || agent.isDisponible();
+    }
+
+    private boolean isWithinWorkingHours(Employe employee) {
+        if (employee.getHeureDebut() == null || employee.getHeureFin() == null) return true;
+        LocalTime start = employee.getHeureDebut().toLocalTime();
+        LocalTime end = employee.getHeureFin().toLocalTime();
+        LocalTime now = LocalTime.now();
+        if (start.equals(end)) return true;
+        if (start.isBefore(end)) return !now.isBefore(start) && !now.isAfter(end);
+        return !now.isBefore(start) || !now.isAfter(end);
+    }
+
+    private boolean hasRequiredCompetences(Employe employee, List<ServiceCompetence> required) {
+        if (required.isEmpty()) return true;
+        List<EmployeCompetence> employeeCompetences = employeCompetenceRepository
+                .findByEmploye_IdUtilisateur(employee.getIdUtilisateur());
+        return required.stream().allMatch(requiredCompetence -> employeeCompetences.stream().anyMatch(assigned ->
+                assigned.getCompetence().getIdCompetence().equals(requiredCompetence.getCompetence().getIdCompetence())
+                        && levelAtLeast(assigned.getNiveau(), requiredCompetence.getNiveauMinimum())));
+    }
+
+    private boolean levelAtLeast(String actual, String required) {
+        return levelValue(actual) >= levelValue(required);
+    }
+
+    private int levelValue(String level) {
+        if (level == null) return 0;
+        return switch (level.trim().toUpperCase()) {
+            case "EXPERT", "SENIOR" -> 3;
+            case "INTERMEDIAIRE", "INTERMÉDIAIRE", "CONFIRME", "CONFIRMÉ" -> 2;
+            default -> 1;
+        };
+    }
+
+    @Transactional
     public Demande update(Long id, DemandeUpdateRequest request, String requesterEmail) {
-        Demande demande = findById(id);
+        Demande demande = demandeRepository.verrouillerPourSuivi(id).orElseThrow(() ->
+                new ResponseStatusException(HttpStatus.NOT_FOUND, "Demande introuvable"));
+        if (demande.getStatut() == StatutDemande.ANNULEE)
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Demande déjà annulée.");
         assertCanUpdate(demande, request, requesterEmail);
         StatutDemande ancienStatut = demande.getStatut();
         if (request.priorite() != null) demande.setPriorite(request.priorite());
@@ -193,8 +307,8 @@ public class DemandeService {
         if (request.statut() != StatutDemande.ANNULEE) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Le client peut uniquement annuler sa demande.");
         }
-        if (demande.getStatut() != StatutDemande.EN_ATTENTE) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Cette demande a déjà été prise en charge et ne peut plus être annulée.");
+        if (!demande.annulableA(java.time.Instant.now())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Le délai est expiré ou l’intervention a déjà commencé.");
         }
     }
 }

@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, signal } from '@angular/core';
+import { Component, OnInit, OnDestroy, signal, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -32,6 +32,7 @@ export interface ActiveDemandeDisplay {
   title: string;
   status: string;
   statusLabel: string;
+  limiteAnnulation?: string;
   etaText: string;
   dateCreation?: string;
   notes?: string;
@@ -84,13 +85,32 @@ export class ClientDashboardComponent implements OnInit, OnDestroy {
     public wsNotif: NotificationWebSocketService
   ) {}
 
+  private readonly now = signal(Date.now());
+  private timer?: ReturnType<typeof setInterval>;
+  private readonly suivreStatut = effect(() => {
+    const event = this.wsNotif.notifications()[0];
+    if (!event?.statut || !event.idDemande) return;
+    if (this.selectedModalDemande?.idDemande === event.idDemande) {
+      this.selectedModalDemande = { ...this.selectedModalDemande, status: event.statut, statusLabel: this.getStatutLabel(event.statut) };
+    }
+    this.refreshDemandes();
+  });
+
+  get secondesRestantes(): number {
+    const d = this.selectedModalDemande;
+    if (!d?.limiteAnnulation || !['EN_ATTENTE', 'PRISE_EN_CHARGE'].includes(d.status)) return 0;
+    return Math.max(0, Math.ceil((Date.parse(d.limiteAnnulation) - this.now()) / 1000));
+  }
+
   ngOnInit(): void {
+    this.timer = setInterval(() => this.now.set(Date.now()), 1000);
     this.loadBackendData();
     const token = this.auth.currentUser()?.token || this.auth.getToken();
     if (token) this.wsNotif.connect(token);
   }
 
   ngOnDestroy(): void {
+    clearInterval(this.timer);
     this.wsNotif.disconnect();
   }
 
@@ -354,9 +374,9 @@ export class ClientDashboardComponent implements OnInit, OnDestroy {
   getStatutLabel(statut?: string): string {
     switch (statut) {
       case 'EN_COURS':
-        return 'En route vers votre chambre';
+        return 'Intervention commencée';
       case 'PRISE_EN_CHARGE':
-        return 'Prise en charge par notre équipe';
+        return 'Employé affecté';
       case 'TERMINEE':
         return 'Demande traitée et terminée';
       case 'ANNULEE':
@@ -417,6 +437,7 @@ export class ClientDashboardComponent implements OnInit, OnDestroy {
       title: d.service?.nom || 'Demande de service',
       status: d.statut,
       statusLabel: this.getStatutLabel(d.statut),
+      limiteAnnulation: d.limiteAnnulation,
       etaText: `~ ${d.tempsTraitementEstime || 20} min`,
       dateCreation: d.dateCreation,
       priorite: d.priorite,
@@ -471,7 +492,9 @@ export class ClientDashboardComponent implements OnInit, OnDestroy {
       },
       error: (err) => {
         this.isCancelling.set(false);
-        this.toastMessage.set(err.error?.message || "Échec de l'annulation de la demande.");
+        this.closeDemandModal();
+        this.refreshDemandes();
+        this.toastMessage.set(err.error?.message || 'L’annulation est indisponible. Vérifiez le statut et le délai.');
         setTimeout(() => this.toastMessage.set(''), 5000);
       }
     });

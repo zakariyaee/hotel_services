@@ -590,7 +590,7 @@
         </div>
 
         <!-- Formulaire de motif d'annulation si déclenché -->
-        @if (showCancelConfirm) {
+        @if (showCancelConfirm && secondesRestantes > 0) {
           <div class="cancel-prompt-box">
             <label for="cancelReasonInput"><strong>Motif de l'annulation (facultatif) :</strong></label>
             <input
@@ -623,7 +623,12 @@
         }
 
         <div class="modal-footer">
-          @if (!showCancelConfirm && selectedModalDemande.status === 'EN_ATTENTE') {
+          @if (secondesRestantes > 0) {
+            <span>Annulation jusqu’à {{ selectedModalDemande.limiteAnnulation | date:'HH:mm:ss' }} · {{ secondesRestantes }} s restantes</span>
+          } @else {
+            <span>Annulation indisponible</span>
+          }
+          @if (!showCancelConfirm && secondesRestantes > 0) {
             <button
               type="button"
               class="btn-cancel-demande"

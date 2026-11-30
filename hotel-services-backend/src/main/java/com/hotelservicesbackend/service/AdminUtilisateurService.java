@@ -2,6 +2,8 @@ package com.hotelservicesbackend.service;
 
 import com.hotelservicesbackend.dto.admin.AdminUtilisateurRequest;
 import com.hotelservicesbackend.dto.admin.AdminUtilisateurResponse;
+import com.hotelservicesbackend.dto.competence.EmployeCompetenceRequest;
+import com.hotelservicesbackend.dto.competence.EmployeCompetenceResponse;
 import com.hotelservicesbackend.entity.*;
 import com.hotelservicesbackend.entity.enums.Role;
 import com.hotelservicesbackend.repository.*;
@@ -26,6 +28,7 @@ public class AdminUtilisateurService {
     private final ClientRepository clientRepository;
     private final DepartementRepository departementRepository;
     private final PasswordEncoder passwordEncoder;
+    private final CompetenceService competenceService;
 
     public AdminUtilisateurService(
             UtilisateurRepository utilisateurRepository,
@@ -34,7 +37,8 @@ public class AdminUtilisateurService {
             ReceptionnisteRepository receptionnisteRepository,
             ClientRepository clientRepository,
             DepartementRepository departementRepository,
-            PasswordEncoder passwordEncoder
+            PasswordEncoder passwordEncoder,
+            CompetenceService competenceService
     ) {
         this.utilisateurRepository = utilisateurRepository;
         this.employeRepository = employeRepository;
@@ -43,6 +47,7 @@ public class AdminUtilisateurService {
         this.clientRepository = clientRepository;
         this.departementRepository = departementRepository;
         this.passwordEncoder = passwordEncoder;
+        this.competenceService = competenceService;
     }
 
     @Transactional(readOnly = true)
@@ -168,7 +173,34 @@ public class AdminUtilisateurService {
     public void deleteUtilisateur(Long id) {
         Utilisateur u = utilisateurRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Utilisateur introuvable: " + id));
+
+        // Un client ne doit jamais être supprimé physiquement : ses réservations,
+        // demandes et historiques doivent rester consultables.
+        if (u.getRole() == Role.CLIENT) {
+            u.setActif(false);
+            utilisateurRepository.save(u);
+            return;
+        }
         utilisateurRepository.delete(u);
+    }
+
+    public AdminUtilisateurResponse reactivateUtilisateur(Long id) {
+        Utilisateur u = utilisateurRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Utilisateur introuvable: " + id));
+        u.setActif(true);
+        return mapToResponse(utilisateurRepository.save(u));
+    }
+
+    public List<EmployeCompetenceResponse> getCompetences(Long idUtilisateur) {
+        return competenceService.findForEmployee(idUtilisateur);
+    }
+
+    public EmployeCompetenceResponse assignCompetence(Long idUtilisateur, EmployeCompetenceRequest request) {
+        return competenceService.assignToEmployee(idUtilisateur, request);
+    }
+
+    public void removeCompetence(Long idUtilisateur, Long idCompetence) {
+        competenceService.removeFromEmployee(idUtilisateur, idCompetence);
     }
 
     public AdminUtilisateurResponse assignDepartement(Long idUtilisateur, Long idDepartement, String poste) {
@@ -251,7 +283,8 @@ public class AdminUtilisateurService {
                 u.getRole(),
                 deptId,
                 deptNom,
-                poste
+                poste,
+                u.isActif()
         );
     }
 }

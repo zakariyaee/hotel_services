@@ -33,6 +33,9 @@ public class Service {
 
     private int dureeEstimee;
 
+    @Column(nullable = false, columnDefinition = "integer default 10")
+    private int delaiAnnulationMinutes = 10;
+
     private Double prixIndicatif;
 
     private boolean disponibilite = true;
@@ -59,4 +62,8 @@ public class Service {
     @OneToMany(mappedBy = "service", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     @JsonIgnore
     private List<CaracteristiquesServices> caracteristiquesServices = new ArrayList<>();
+
+    @OneToMany(mappedBy = "service", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    @JsonIgnore
+    private List<ServiceCompetence> competencesRequises = new ArrayList<>();
 }

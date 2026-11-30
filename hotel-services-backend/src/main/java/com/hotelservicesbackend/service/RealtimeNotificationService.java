@@ -24,19 +24,63 @@ public class RealtimeNotificationService {
     private final EmployeRepository employeRepository;
     private final ReservationRepository reservationRepository;
     private final NotificationWebSocketHandler webSocketHandler;
+    private final DemandeRepository demandes;
+    private final int seuilCritiqueMinutes;
 
     public RealtimeNotificationService(
             NotificationRepository notificationRepository,
             UtilisateurRepository utilisateurRepository,
             EmployeRepository employeRepository,
             ReservationRepository reservationRepository,
-            NotificationWebSocketHandler webSocketHandler
+            NotificationWebSocketHandler webSocketHandler, DemandeRepository demandes,
+            @org.springframework.beans.factory.annotation.Value("${app.retards.seuil-critique-minutes:15}") int seuilCritiqueMinutes
     ) {
         this.notificationRepository = notificationRepository;
         this.utilisateurRepository = utilisateurRepository;
         this.employeRepository = employeRepository;
         this.reservationRepository = reservationRepository;
         this.webSocketHandler = webSocketHandler;
+        this.demandes = demandes;
+        this.seuilCritiqueMinutes = seuilCritiqueMinutes;
+    }
+
+    @Transactional
+    public void verifierRetard(Long id) {
+        Demande d = demandes.verrouillerPourSuivi(id).orElse(null);
+        if (d == null || !SuiviRetards.ACTIFS.contains(d.getStatut())) return;
+        LocalDateTime limite = d.getDateCreation().plusMinutes(
+                d.getTempsTraitementEstime() > 0 ? d.getTempsTraitementEstime() : 30);
+        LocalDateTime maintenant = LocalDateTime.now();
+        if (!maintenant.isAfter(limite)) return;
+
+        String message = "Le délai prévu pour la demande " + d.getReferenceDemande() + " est dépassé.";
+        alerter(d, d.getEmployeAssigne(), "RETARD", "Demande en retard", message);
+        Departement dept = d.getService().getDepartement();
+        if (dept != null) {
+            employeRepository.findByDepartementIdDepartement(dept.getIdDepartement()).stream()
+                    .filter(e -> e.getRole() == Role.PERSONNEL)
+                    .forEach(e -> alerter(d, e, "RETARD", "Demande en retard", message));
+        }
+        if (maintenant.isBefore(limite.plusMinutes(seuilCritiqueMinutes))) return;
+        for (Utilisateur reception : utilisateurRepository.findByRole(Role.RECEPTIONNISTE)) {
+            alerter(d, reception, "RETARD_CRITIQUE", "Retard critique", message);
+        }
+        alerter(d, d.getClient(), "RETARD_CRITIQUE", "Votre demande prend du retard",
+                "Votre demande " + d.getReferenceDemande() + " prend plus de temps que prévu. Vous pouvez contacter la réception.");
+    }
+
+    private void alerter(Demande d, Utilisateur u, String type, String titre, String message) {
+        if (u == null || !u.isActif()) return;
+        Long userId = u.getIdUtilisateur();
+        String cle = d.getIdDemande() + ":" + userId + ":" + type;
+        if (notificationRepository.existsByCleAlerte(cle)) return;
+        Notification n = saveNotification(u, d, titre, message);
+        n.setCleAlerte(cle);
+        var event = buildEvent(n.getIdNotification(), type, titre, message, d);
+        org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
+                new org.springframework.transaction.support.TransactionSynchronization() {
+                    @Override public void afterCommit() { webSocketHandler.sendToUser(userId, event); }
+                });
     }
 
     private String getChambreNum(Demande d) {
@@ -155,6 +199,21 @@ public class RealtimeNotificationService {
         log.info("🔔 Notification temps réel émise pour nouvelle demande {}", demande.getReferenceDemande());
     }
 
+    /** Alerte opérationnelle lorsqu'une tâche simple ne trouve aucun agent éligible. */
+    @Transactional
+    public void notifyNoEmployeeAvailable(Demande demande) {
+        String serviceNom = demande.getService() != null ? demande.getService().getNom() : "Service";
+        String numChambre = getChambreNum(demande);
+        String titre = "Aucun employé disponible";
+        String message = "La demande " + demande.getReferenceDemande() + " pour " + serviceNom
+                + " (Ch. " + numChambre + ") reste en attente d'affectation.";
+        WebSocketNotificationEvent event = buildEvent(null, "AUCUN_EMPLOYE_DISPONIBLE", titre, message, demande);
+        if (demande.getService() != null && demande.getService().getDepartement() != null) {
+            webSocketHandler.sendToDepartment(demande.getService().getDepartement().getIdDepartement(), event);
+        }
+        webSocketHandler.sendToReceptionAndAdmin(event);
+    }
+
     // =========================================================================
     // 2. ÉVÉNEMENT : PRISE EN CHARGE D'UNE TÂCHE PAR UN EMPLOYÉ
     // =========================================================================
@@ -190,7 +249,7 @@ public class RealtimeNotificationService {
     // =========================================================================
     @Transactional
     public void notifyTaskAssigned(Demande demande, Employe assignee, Utilisateur supervisor) {
-        String supervisorName = supervisor != null ? (supervisor.getPrenom() + " " + supervisor.getNom()) : "Votre superviseur";
+        String supervisorName = supervisor != null ? (supervisor.getPrenom() + " " + supervisor.getNom()) : "Le système d'affectation";
         String assigneeName = assignee != null ? (assignee.getPrenom() + " " + assignee.getNom()) : "Un employé";
         String serviceNom = demande.getService() != null ? demande.getService().getNom() : "Service";
         String numChambre = getChambreNum(demande);
@@ -208,7 +267,7 @@ public class RealtimeNotificationService {
         // 3.2 Notifier le Client
         if (demande.getClient() != null) {
             String titreClient = "Demande assignée : " + serviceNom;
-            String msgClient = assigneeName + " a été affecté(e) à votre demande et débute le traitement.";
+            String msgClient = assigneeName + " a été affecté(e) à votre demande.";
             saveNotification(demande.getClient(), demande, titreClient, msgClient);
 
             WebSocketNotificationEvent clientEvent = buildEvent(null, "TACHE_ASSIGNEE_CLIENT", titreClient, msgClient, demande);
@@ -284,14 +343,26 @@ public class RealtimeNotificationService {
         String motifStr = motif != null && !motif.isBlank() ? motif : "Annulée par le client";
 
         String titre = "Demande annulée par le client";
+        if (demande.getEmployeAssigne() != null) {
+            saveNotification(demande.getEmployeAssigne(), demande, titre,
+                    "L’intervention " + demande.getReferenceDemande() + " est annulée.");
+        }
         String msg = "Chambre " + numChambre + " · " + serviceNom + " [" + demande.getReferenceDemande() + "]. Motif : " + motifStr;
 
         WebSocketNotificationEvent event = buildEvent(null, "TACHE_ANNULEE", titre, msg, demande);
-
-        if (demande.getService() != null && demande.getService().getDepartement() != null) {
-            webSocketHandler.sendToDepartment(demande.getService().getDepartement().getIdDepartement(), event);
-        }
-        webSocketHandler.sendToReceptionAndAdmin(event);
+        Employe employe = demande.getEmployeAssigne();
+        Long departement = event.idDepartement();
+        boolean horsDepartement = employe != null && (departement == null || employe.getDepartement() == null
+                || !departement.equals(employe.getDepartement().getIdDepartement()));
+        Long destinataire = horsDepartement ? employe.getIdUtilisateur() : null;
+        org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
+                new org.springframework.transaction.support.TransactionSynchronization() {
+                    @Override public void afterCommit() {
+                        if (destinataire != null) webSocketHandler.sendToUser(destinataire, event);
+                        if (departement != null) webSocketHandler.sendToDepartment(departement, event);
+                        webSocketHandler.sendToReceptionAndAdmin(event);
+                    }
+                });
     }
 }
 

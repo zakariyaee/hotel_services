@@ -45,6 +45,11 @@ public class StaffController {
         return staffService.claimTask(idDemande, authentication.getName());
     }
 
+    @PostMapping("/employe/tasks/{idDemande}/start")
+    public StaffDemandeResponse startTask(@PathVariable Long idDemande, Authentication authentication) {
+        return staffService.startTask(idDemande, authentication.getName());
+    }
+
     @PostMapping("/employe/tasks/{idDemande}/complete")
     public StaffDemandeResponse completeTask(@PathVariable Long idDemande, Authentication authentication) {
         return staffService.completeTask(idDemande, authentication.getName());

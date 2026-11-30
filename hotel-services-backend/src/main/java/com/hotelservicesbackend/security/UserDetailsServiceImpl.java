@@ -25,6 +25,10 @@ public class UserDetailsServiceImpl implements UserDetailsService {
         Utilisateur utilisateur = utilisateurRepository.findByEmail(email)
                 .orElseThrow(() -> new UsernameNotFoundException("Utilisateur non trouvé : " + email));
 
+        if (!utilisateur.isActif()) {
+            throw new UsernameNotFoundException("Ce compte est désactivé.");
+        }
+
         return new User(
                 utilisateur.getEmail(),
                 utilisateur.getMotDePasse(),

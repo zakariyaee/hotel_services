@@ -45,6 +45,10 @@ public class Utilisateur {
     @Column(nullable = false, length = 30)
     private Role role;
 
+    /** Compte conservé pour l'historique, mais désactivé pour les nouvelles connexions. */
+    @Column(nullable = false, columnDefinition = "boolean default true")
+    private boolean actif = true;
+
     @OneToMany(mappedBy = "utilisateur", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     @JsonIgnore
     private List<Notification> notifications = new ArrayList<>();
