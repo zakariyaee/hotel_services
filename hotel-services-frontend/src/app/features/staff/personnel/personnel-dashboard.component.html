@@ -147,8 +147,13 @@
                 <strong>{{ member.prenom }} {{ member.nom }}</strong>
                 <span class="member-poste">{{ member.poste }}</span>
                 <span class="member-tasks">
-                  @if (member.disponible) { <span class="avail-dot">●</span> Disponible }
-                  @else { <span class="busy-dot">●</span> {{ member.nbTachesEnCours }} tâche(s) en cours }
+                  @if (member.disponible) {
+                    <span class="avail-dot">●</span> Disponible
+                    @if (member.nbTachesEnCours > 0) { · {{ member.nbTachesEnCours }} tâche(s) active(s) }
+                  } @else {
+                    <span class="busy-dot">●</span> Hors horaires ou indisponible
+                    @if (member.nbTachesEnCours > 0) { · {{ member.nbTachesEnCours }} tâche(s) active(s) }
+                  }
                 </span>
               </div>
             </div>
@@ -157,12 +162,12 @@
       </section>
     }
 
-    <!-- ALERTES SLA -->
+    <!-- Alertes SLA et demandes simples sans employé disponible -->
     @if (activeTab === 'alerts' && !isLoading()) {
       <section class="task-section">
         <div class="section-header">
-          <h2>Alertes Retard (SLA)</h2>
-          <p class="section-desc">Demandes dépassant leur durée estimée de traitement.</p>
+          <h2>Alertes opérationnelles</h2>
+          <p class="section-desc">Retards et demandes simples en attente faute d’employé disponible.</p>
         </div>
         @if (alerts().length === 0) {
           <div class="empty-state"><div class="empty-icon">🟢</div><h3>Aucune alerte en ce moment</h3><p>Toutes les tâches sont dans les délais. Excellent travail !</p></div>
@@ -172,7 +177,11 @@
               <div class="task-card task-late">
                 <div class="task-header">
                   <div class="task-ref">{{ task.referenceDemande }}</div>
-                  <span class="late-badge large">⚠ +{{ task.retardMinutes }} min de retard</span>
+                  @if (task.enRetard) {
+                    <span class="late-badge large">⚠ +{{ task.retardMinutes }} min de retard</span>
+                  } @else {
+                    <span class="late-badge large">⚠ Aucun employé disponible</span>
+                  }
                 </div>
                 <div class="task-service"><strong>{{ task.serviceNom }}</strong></div>
                 <div class="task-client">
@@ -221,7 +230,7 @@
                 @if (member.disponible) {
                   <span class="avail-tag">Disponible</span>
                 } @else {
-                  <span class="busy-tag">{{ member.nbTachesEnCours }} tâche(s)</span>
+                  <span class="busy-tag">Hors horaires ou indisponible</span>
                 }
               </div>
             </label>

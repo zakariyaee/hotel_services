@@ -72,6 +72,12 @@ public class AdminReservationService {
 
     @Transactional
     public AdminReservationResponse createReservation(CreateReservationRequest request) {
+        if (request.dateDebut() == null || request.dateFin() == null
+                || !request.dateFin().isAfter(request.dateDebut())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "La date de départ doit être postérieure à la date d'arrivée.");
+        }
+
         // 1. Validation de la chambre
         Chambre chambre = chambreRepository.findById(request.idChambre())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Chambre introuvable"));

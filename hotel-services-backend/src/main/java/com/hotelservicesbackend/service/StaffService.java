@@ -14,6 +14,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.time.Duration;
 import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.*;
 import java.util.stream.Collectors;
 
@@ -267,6 +268,8 @@ public class StaffService {
                 .filter(emp -> emp.getRole() == Role.EMPLOYE || emp.getRole() == Role.STAFF)
                 .map(emp -> {
                     long inProgress = demandeRepository.countByEmployeAssigne_IdUtilisateurAndStatutIn(emp.getIdUtilisateur(), activeStatuses);
+                    boolean available = emp.isActif() && isWithinWorkingHours(emp)
+                            && (!(emp instanceof Agent agent) || agent.isDisponible());
                     String deptNom = emp.getDepartement() != null ? emp.getDepartement().getNom() : (dept != null ? dept.getNom() : "Général");
                     return new StaffMemberResponse(
                             emp.getIdUtilisateur(),
@@ -277,10 +280,20 @@ public class StaffService {
                             emp.getPoste() != null ? emp.getPoste() : "Agent",
                             emp.getDepartement() != null ? emp.getDepartement().getIdDepartement() : deptId,
                             deptNom,
-                            inProgress == 0,
+                            available,
                             inProgress
                     );
                 }).collect(Collectors.toList());
+    }
+
+    private boolean isWithinWorkingHours(Employe employee) {
+        if (employee.getHeureDebut() == null || employee.getHeureFin() == null) return true;
+        LocalTime start = employee.getHeureDebut().toLocalTime();
+        LocalTime end = employee.getHeureFin().toLocalTime();
+        LocalTime now = LocalTime.now();
+        if (start.equals(end)) return true;
+        if (start.isBefore(end)) return !now.isBefore(start) && !now.isAfter(end);
+        return !now.isBefore(start) || !now.isAfter(end);
     }
 
     @Transactional
@@ -318,20 +331,19 @@ public class StaffService {
         Demande saved = demandeRepository.save(demande);
         historiqueDemandeService.record(saved, ancienStatut, saved.getStatut(), supervisorEmail, "Demande affectée à " + assignee.getPrenom() + " " + assignee.getNom());
 
-        // CDC10 : Enregistrement de l'historique d'affectation
-        try {
-            Affectation affectation = new Affectation();
-            affectation.setDemande(saved);
-            affectation.setEmploye(assignee);
-            affectation.setAssigneur(supervisorUser);
-            if (assignee instanceof Agent agent) {
-                affectation.setAgent(agent);
-            }
-            if (supervisorUser instanceof Receptionniste recp) {
-                affectation.setReceptionniste(recp);
-            }
-            affectationRepository.save(affectation);
-        } catch (Exception ignored) {}
+        // En cas d'échec, laisser l'exception faire échouer la transaction afin
+        // que le changement de statut et l'historique ne soient pas incohérents.
+        Affectation affectation = new Affectation();
+        affectation.setDemande(saved);
+        affectation.setEmploye(assignee);
+        affectation.setAssigneur(supervisorUser);
+        if (assignee instanceof Agent agent) {
+            affectation.setAgent(agent);
+        }
+        if (supervisorUser instanceof Receptionniste recp) {
+            affectation.setReceptionniste(recp);
+        }
+        affectationRepository.save(affectation);
 
         try { notificationService.notifyTaskAssigned(saved, assignee, supervisorUser); } catch (Exception ignored) {}
         return mapToStaffDemandeResponse(saved);
@@ -339,7 +351,10 @@ public class StaffService {
 
     public List<StaffDemandeResponse> getSupervisorAlerts(String email) {
         return getDepartmentTasksForSupervisor(email).stream()
-                .filter(StaffDemandeResponse::enRetard)
+                .filter(task -> task.enRetard()
+                        || (task.statut() == StatutDemande.EN_ATTENTE
+                        && task.idEmployeAssigne() == null
+                        && !task.necessiteSupervision()))
                 .collect(Collectors.toList());
     }
 

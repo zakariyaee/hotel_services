@@ -13,9 +13,9 @@ INSERT IGNORE INTO departement (id_departement, nom, description, horaires_ouver
 (3, 'Conciergerie & Accueil', 'Assistance bagages, réservations extérieures et transports.', '24h/24 - 7j/7'),
 (4, 'Maintenance & Technique', 'Dépannage climatisation, électricité et équipements.', '08:00 - 20:00');
 
--- Services intra-hôteliers avec necessite_supervision
+-- Services intra-hôteliers ; le room service peut être affecté automatiquement.
 INSERT IGNORE INTO service (id_service, nom, description, duree_estimee, disponibilite, image_url, id_departement, categorie, prix_indicatif, necessite_supervision) VALUES
-(1, 'Room Service Gourmet', 'Plateaux repas chauds, collations et boissons fraîches servis directement dans votre chambre.', 35, 1, 'https://images.unsplash.com/photo-1544025162-d76694265947?w=600', 1, 'Room Service', 32.0, 1),
+(1, 'Room Service Gourmet', 'Plateaux repas chauds, collations et boissons fraîches servis directement dans votre chambre.', 35, 1, 'https://images.unsplash.com/photo-1544025162-d76694265947?w=600', 1, 'Room Service', 32.0, 0),
 (2, 'Petit-Déjeuner Continental', 'Assortiment de viennoiseries, fruits frais, café/thé et jus d''orange pressé en chambre.', 20, 1, 'https://images.unsplash.com/photo-1533089860892-a7c6f0a88666?w=600', 1, 'Petit-Déjeuner', 18.0, 0),
 (3, 'Ménage & Renouvellement Linge', 'Rafraîchissement complet de la suite et changement du linge de bain.', 30, 1, 'https://images.unsplash.com/photo-1581578731548-c64695cc6952?w=600', 2, 'Housekeeping', 0.0, 0),
 (4, 'Blanchisserie Express', 'Nettoyage à sec et repassage soigné de vos vêtements sous 3 heures.', 180, 1, 'https://images.unsplash.com/photo-1517677208171-0bc6725a3e60?w=600', 2, 'Blanchisserie', 25.0, 1),
@@ -23,8 +23,8 @@ INSERT IGNORE INTO service (id_service, nom, description, duree_estimee, disponi
 (6, 'Réveil Téléphonique & Café', 'Appel personnalisé à l''heure souhaitée avec livraison d''un expresso.', 10, 1, 'https://images.unsplash.com/photo-1509042239860-f550ce710b93?w=600', 3, 'Conciergerie', 0.0, 0),
 (7, 'Assistance Technique Chambre', 'Intervention rapide pour climatisation, télévision, coffre-fort ou Wi-Fi.', 25, 1, 'https://images.unsplash.com/photo-1581092921461-eab62e97a780?w=600', 4, 'Maintenance', 0.0, 1);
 
-UPDATE service SET necessite_supervision = 1 WHERE id_service IN (1, 4, 5, 7);
-UPDATE service SET necessite_supervision = 0 WHERE id_service IN (2, 3, 6);
+UPDATE service SET necessite_supervision = 1 WHERE id_service IN (4, 5, 7);
+UPDATE service SET necessite_supervision = 0 WHERE id_service IN (1, 2, 3, 6);
 
 -- Chambres
 INSERT IGNORE INTO chambre (id_chambre, num_chambre, type_chambre, etage, capacite, statut) VALUES
@@ -94,6 +94,10 @@ INSERT IGNORE INTO client_access_token (token_id, token_hash, date_creation, dat
 (2, 'STAY-201', '2026-10-10 10:00:00', '2027-12-31 23:59:59', 0, 0, 1),
 (3, 'EXP-999', '2025-01-01 10:00:00', '2025-01-10 23:59:59', 0, 0, 1);
 UPDATE client_access_token SET date_expiration = '2027-12-31 23:59:59', revoked = 0 WHERE token_hash IN ('RES-2026-001', 'STAY-201');
+
+-- Les affectations peuvent viser tout employé; l'agent est une relation facultative.
+-- Corrige les anciennes bases où id_agent a été créé NOT NULL.
+ALTER TABLE affectation MODIFY COLUMN id_agent BIGINT NULL;
 
 -- Demandes initiales avec id_employe_assigne
 INSERT IGNORE INTO demande (id_demande, reference_demande, date_creation, priorite, statut, temps_traitement_estime, id_client, id_service, id_receptionniste, id_employe_assigne) VALUES

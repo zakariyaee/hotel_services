@@ -558,7 +558,7 @@ export class AdminCrudComponent implements OnInit {
   }
 
   deleteUser(id: number): void {
-    if (!confirm('Désactiver ce compte ? Les clients seront archivés pour préserver leur historique.')) return;
+    if (!confirm('Désactiver ce compte ? Son historique sera conservé et le compte pourra être réactivé.')) return;
     this.utilisateurApi.delete(id).subscribe({
       next: () => {
         this.message.set('Compte désactivé/archivé avec succès.');

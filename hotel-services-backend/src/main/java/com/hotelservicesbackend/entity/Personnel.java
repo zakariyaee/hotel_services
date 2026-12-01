@@ -22,6 +22,4 @@ public class Personnel extends Employe {
 
     @Column(length = 100)
     private String niveauAcces;
-
-    private boolean actif;
 }

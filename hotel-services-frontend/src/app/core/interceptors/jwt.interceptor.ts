@@ -4,7 +4,8 @@ import { AuthService } from '../services/auth.service';
 
 export const jwtInterceptor: HttpInterceptorFn = (req, next) => {
   const authService = inject(AuthService);
-  const token = authService.getToken();
+  // Keep requests aligned with the active session if legacy local storage is stale.
+  const token = authService.currentUser()?.token || authService.getToken();
 
   if (token) {
     const cloned = req.clone({

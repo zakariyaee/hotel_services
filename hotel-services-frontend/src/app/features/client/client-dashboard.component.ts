@@ -220,8 +220,8 @@ export class ClientDashboardComponent implements OnInit, OnDestroy {
 
   refreshDemandes(): void {
     const user = this.currentUser();
-    if (!user) return;`r`
-       const clientId = user.idUtilisateur;
+    if (!user) return;
+    const clientId = user.idUtilisateur;
 
     this.demandeService.getByClient(clientId).subscribe({
       next: (demandesList) => {
@@ -318,9 +318,13 @@ export class ClientDashboardComponent implements OnInit, OnDestroy {
 
     const refNum = Math.floor(1000 + Math.random() * 9000);
     const reference = `DEM-${new Date().getFullYear()}-${refNum}`;
-    const user = this.currentUser();`r`
-        if (!user) { this.isSubmitting.set(false); return; }`r`
-          const clientId = user.idUtilisateur;
+    const user = this.currentUser();
+    if (!user) {
+      this.isSubmitting.set(false);
+      this.toastMessage.set('Votre session a expiré. Reconnectez-vous.');
+      return;
+    }
+    const clientId = user.idUtilisateur;
     const serviceId = this.selectedServiceCard.backendId || 1;
 
     let delayMinutes = this.selectedServiceCard.defaultMinutes;
@@ -347,10 +351,27 @@ export class ClientDashboardComponent implements OnInit, OnDestroy {
       error: (err) => {
         console.error('Erreur lors de la création de la demande', err);
         this.isSubmitting.set(false);
-        this.toastMessage.set(`Échec de l'enregistrement: ${err.error?.message || err.message || 'Erreur serveur'}`);
+        this.toastMessage.set(`Échec de l'enregistrement: ${this.getApiErrorMessage(err)}`);
         setTimeout(() => this.toastMessage.set(''), 6000);
       },
     });
+  }
+
+  private getApiErrorMessage(error: unknown): string {
+    if (!error || typeof error !== 'object') return 'Erreur serveur';
+    const httpError = error as { error?: unknown; message?: unknown };
+    const body = httpError.error;
+    if (typeof body === 'string' && body.trim()) return body;
+    if (body && typeof body === 'object') {
+      const problem = body as Record<string, unknown>;
+      for (const key of ['detail', 'message', 'title']) {
+        const value = problem[key];
+        if (typeof value === 'string' && value.trim()) return value;
+      }
+    }
+    return typeof httpError.message === 'string' && httpError.message.trim()
+      ? httpError.message
+      : 'Erreur serveur';
   }
 
   // Labels & status helpers
@@ -494,7 +515,7 @@ export class ClientDashboardComponent implements OnInit, OnDestroy {
         this.isCancelling.set(false);
         this.closeDemandModal();
         this.refreshDemandes();
-        this.toastMessage.set(err.error?.message || 'L’annulation est indisponible. Vérifiez le statut et le délai.');
+        this.toastMessage.set(this.getApiErrorMessage(err));
         setTimeout(() => this.toastMessage.set(''), 5000);
       }
     });

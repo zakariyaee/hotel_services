@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy, signal } from '@angular/core';
+import { Component, OnInit, OnDestroy, effect, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
@@ -34,7 +34,17 @@ export class PersonnelDashboardComponent implements OnInit, OnDestroy {
     private staffApi: StaffService,
     private router: Router,
     public wsNotif: NotificationWebSocketService
-  ) {}
+  ) {
+    effect(() => {
+      const latest = this.wsNotif.notifications()[0];
+      if (latest?.type === 'AUCUN_EMPLOYE_DISPONIBLE') {
+        this.staffApi.getDepartmentAlerts().subscribe({
+          next: data => this.alerts.set(data),
+          error: err => console.error('Erreur actualisation alertes:', err),
+        });
+      }
+    });
+  }
 
   ngOnInit(): void {
     this.loadAll();

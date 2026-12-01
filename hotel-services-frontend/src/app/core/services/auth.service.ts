@@ -94,7 +94,10 @@ export class AuthService {
   }
 
   getToken(): string | null {
-    return localStorage.getItem(this.tokenKey);
+    // The active user is the source of truth. Do not send an orphaned token
+    // left behind in the legacy token key after a session has been cleared.
+    const token = this.currentUser()?.token;
+    return typeof token === 'string' && token.trim() ? token.trim() : null;
   }
 
   isLoggedIn(): boolean {

@@ -157,6 +157,9 @@ public class DemandeService {
                 Affectation affectation = new Affectation();
                 affectation.setDemande(saved);
                 affectation.setEmploye(employee);
+                if (employee instanceof Agent agent) {
+                    affectation.setAgent(agent);
+                }
                 // L'assigneur reste null : l'affectation est produite par le moteur automatique.
                 affectationRepository.save(affectation);
                 historiqueDemandeService.record(saved, StatutDemande.EN_ATTENTE, saved.getStatut(),
@@ -178,6 +181,43 @@ public class DemandeService {
             // Ne bloque pas la création en cas d'erreur de notification
         }
         return saved;
+    }
+
+    /** Réessaie l'affectation des demandes en attente quand un agent redevient disponible. */
+    @Transactional
+    public boolean reessayerAffectationAutomatique(Long idDemande) {
+        Demande demande = demandeRepository.verrouillerPourSuivi(idDemande).orElse(null);
+        if (demande == null || demande.getStatut() != StatutDemande.EN_ATTENTE
+                || demande.getEmployeAssigne() != null || demande.getService() == null
+                || demande.getService().isNecessiteSupervision()) {
+            return false;
+        }
+
+        Employe employee = findBestAvailableEmployee(demande.getService());
+        if (employee == null) return false;
+
+        demande.setEmployeAssigne(employee);
+        demande.setStatut(StatutDemande.PRISE_EN_CHARGE);
+        demande.setDatePriseEnCharge(LocalDateTime.now());
+        demande.setDateModification(LocalDateTime.now());
+        Demande saved = demandeRepository.save(demande);
+
+        Affectation affectation = new Affectation();
+        affectation.setDemande(saved);
+        affectation.setEmploye(employee);
+        if (employee instanceof Agent agent) {
+            affectation.setAgent(agent);
+        }
+        affectationRepository.save(affectation);
+        historiqueDemandeService.record(saved, StatutDemande.EN_ATTENTE, saved.getStatut(),
+                "SYSTEME", "Affectation automatique à " + employee.getPrenom() + " " + employee.getNom());
+
+        try {
+            notificationService.notifyTaskAssigned(saved, employee, null);
+        } catch (Exception e) {
+            // La notification ne doit pas annuler une affectation correctement enregistrée.
+        }
+        return true;
     }
 
     private Employe findBestAvailableEmployee(Service service) {

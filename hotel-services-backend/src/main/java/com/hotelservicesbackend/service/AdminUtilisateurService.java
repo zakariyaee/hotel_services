@@ -29,6 +29,7 @@ public class AdminUtilisateurService {
     private final DepartementRepository departementRepository;
     private final PasswordEncoder passwordEncoder;
     private final CompetenceService competenceService;
+    private final RealtimeNotificationService notificationService;
 
     public AdminUtilisateurService(
             UtilisateurRepository utilisateurRepository,
@@ -38,7 +39,8 @@ public class AdminUtilisateurService {
             ClientRepository clientRepository,
             DepartementRepository departementRepository,
             PasswordEncoder passwordEncoder,
-            CompetenceService competenceService
+            CompetenceService competenceService,
+            RealtimeNotificationService notificationService
     ) {
         this.utilisateurRepository = utilisateurRepository;
         this.employeRepository = employeRepository;
@@ -48,6 +50,7 @@ public class AdminUtilisateurService {
         this.departementRepository = departementRepository;
         this.passwordEncoder = passwordEncoder;
         this.competenceService = competenceService;
+        this.notificationService = notificationService;
     }
 
     @Transactional(readOnly = true)
@@ -142,7 +145,8 @@ public class AdminUtilisateurService {
         u.setEmail(request.email());
         u.setTel(request.tel());
 
-        if (request.motDePasse() != null && !request.motDePasse().isBlank()) {
+        boolean passwordChanged = request.motDePasse() != null && !request.motDePasse().isBlank();
+        if (passwordChanged) {
             u.setMotDePasse(passwordEncoder.encode(request.motDePasse()));
         }
 
@@ -167,6 +171,10 @@ public class AdminUtilisateurService {
         }
 
         Utilisateur saved = utilisateurRepository.save(u);
+        if (passwordChanged) {
+            notificationService.notifyUserAccountChanged(saved, "MOT_DE_PASSE_MODIFIE",
+                    "Mot de passe modifié", "Un administrateur a modifié le mot de passe de votre compte.");
+        }
         return mapToResponse(saved);
     }
 
@@ -174,21 +182,28 @@ public class AdminUtilisateurService {
         Utilisateur u = utilisateurRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Utilisateur introuvable: " + id));
 
-        // Un client ne doit jamais être supprimé physiquement : ses réservations,
-        // demandes et historiques doivent rester consultables.
-        if (u.getRole() == Role.CLIENT) {
-            u.setActif(false);
-            utilisateurRepository.save(u);
-            return;
-        }
-        utilisateurRepository.delete(u);
+        if (!u.isActif()) return;
+        setUserActive(u, false);
+        Utilisateur saved = utilisateurRepository.save(u);
+        notificationService.notifyUserAccountChanged(saved, "COMPTE_DESACTIVE",
+                "Compte désactivé", "Un administrateur a désactivé votre compte. Contactez la réception si vous pensez qu’il s’agit d’une erreur.");
     }
 
     public AdminUtilisateurResponse reactivateUtilisateur(Long id) {
         Utilisateur u = utilisateurRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Utilisateur introuvable: " + id));
-        u.setActif(true);
-        return mapToResponse(utilisateurRepository.save(u));
+        boolean wasInactive = !u.isActif();
+        setUserActive(u, true);
+        Utilisateur saved = utilisateurRepository.save(u);
+        if (wasInactive) {
+            notificationService.notifyUserAccountChanged(saved, "COMPTE_REACTIVE",
+                    "Compte réactivé", "Un administrateur a réactivé votre compte. Vous pouvez vous connecter à nouveau.");
+        }
+        return mapToResponse(saved);
+    }
+
+    private void setUserActive(Utilisateur utilisateur, boolean actif) {
+        utilisateur.setActif(actif);
     }
 
     public List<EmployeCompetenceResponse> getCompetences(Long idUtilisateur) {

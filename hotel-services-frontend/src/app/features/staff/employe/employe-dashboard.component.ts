@@ -23,7 +23,7 @@ export class EmployeDashboardComponent implements OnInit, OnDestroy {
   isLoading = signal(true);
   toastMsg = signal('');
   toastError = signal(false);
-  activeTab: 'my' | 'pool' = 'my';
+  activeTab: 'my' | 'pending' = 'my';
 
   constructor(
     public auth: AuthService,
@@ -69,13 +69,6 @@ export class EmployeDashboardComponent implements OnInit, OnDestroy {
     this.staffApi.getAvailablePool().subscribe({
       next: data => this.poolTasks.set(data),
       error: () => {},
-    });
-  }
-
-  claimTask(id: number): void {
-    this.staffApi.claimTask(id).subscribe({
-      next: () => { this.showToast('Tâche prise en charge !', false); this.loadAll(); },
-      error: (err) => this.showToast(err.error?.message || 'Erreur lors de la prise en charge.', true),
     });
   }
 

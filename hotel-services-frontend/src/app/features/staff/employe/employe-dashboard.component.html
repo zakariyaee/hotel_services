@@ -23,9 +23,9 @@
         Mes Tâches
         @if (activeCount > 0) { <span class="nav-badge">{{ activeCount }}</span> }
       </button>
-      <button class="nav-item" [class.active]="activeTab === 'pool'" (click)="activeTab = 'pool'">
+      <button class="nav-item" [class.active]="activeTab === 'pending'" (click)="activeTab = 'pending'">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-        Tâches Disponibles
+        Affectation automatique
         @if (poolTasks().length > 0) { <span class="nav-badge pool">{{ poolTasks().length }}</span> }
       </button>
     </nav>
@@ -65,7 +65,7 @@
       </div>
       <div class="stat-card">
         <span class="stat-num">{{ poolTasks().length }}</span>
-        <span class="stat-label">Disponibles à prendre</span>
+        <span class="stat-label">En attente d’affectation</span>
       </div>
     </div>
 
@@ -91,8 +91,8 @@
           <div class="empty-state">
             <div class="empty-icon">📋</div>
             <h3>Aucune tâche assignée</h3>
-            <p>Consultez les tâches disponibles pour en prendre en charge une.</p>
-            <button class="btn-primary" (click)="activeTab = 'pool'">Voir les tâches disponibles</button>
+            <p>Les demandes éligibles vous sont affectées automatiquement pendant vos horaires de travail.</p>
+            <button class="btn-primary" (click)="activeTab = 'pending'">Voir les demandes en attente</button>
           </div>
         } @else {
           <div class="task-list">
@@ -133,12 +133,12 @@
       </section>
     }
 
-    <!-- POOL DISPONIBLE -->
-    @if (activeTab === 'pool' && !isLoading()) {
+    <!-- DEMANDES EN ATTENTE D'AFFECTATION AUTOMATIQUE -->
+    @if (activeTab === 'pending' && !isLoading()) {
       <section class="task-section">
         <div class="section-header">
-          <h2>Tâches Disponibles</h2>
-          <p class="section-desc">Services simples (sans supervision requise) de votre département, non encore pris en charge.</p>
+          <h2>Demandes en attente d’affectation</h2>
+          <p class="section-desc">Les demandes simples sont attribuées automatiquement à un agent du département lorsqu’il est disponible et dans ses horaires.</p>
           <button class="btn-refresh" (click)="loadAll()">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6M1 20v-6h6M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
             Actualiser
@@ -148,8 +148,8 @@
         @if (poolTasks().length === 0) {
           <div class="empty-state">
             <div class="empty-icon">✅</div>
-            <h3>Aucune tâche en attente</h3>
-            <p>Toutes les demandes de votre département ont déjà été prises en charge. Excellent travail d'équipe !</p>
+            <h3>Aucune demande en attente</h3>
+            <p>Les nouvelles demandes éligibles vous seront affectées automatiquement pendant vos horaires de travail.</p>
           </div>
         } @else {
           <div class="task-list">
@@ -157,7 +157,7 @@
               <div class="task-card task-available">
                 <div class="task-header">
                   <div class="task-ref">{{ task.referenceDemande }}</div>
-                  <span class="available-label">Disponible</span>
+                  <span class="available-label">En attente d’affectation automatique</span>
                 </div>
                 <div class="task-service">
                   <strong>{{ task.serviceNom }}</strong>
@@ -174,7 +174,6 @@
                   <span class="task-time">⏱ {{ task.tempsTraitementEstime }} min</span>
                   <span class="priority-badge" [class]="priorityClass(task.priorite)">{{ task.priorite }}</span>
                   @if (task.enRetard) { <span class="late-badge">⚠ En retard</span> }
-                  <button class="btn-claim" (click)="claimTask(task.idDemande)">Prendre en charge →</button>
                 </div>
               </div>
             }

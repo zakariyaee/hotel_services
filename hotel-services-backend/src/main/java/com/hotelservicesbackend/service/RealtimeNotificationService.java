@@ -208,10 +208,49 @@ public class RealtimeNotificationService {
         String message = "La demande " + demande.getReferenceDemande() + " pour " + serviceNom
                 + " (Ch. " + numChambre + ") reste en attente d'affectation.";
         WebSocketNotificationEvent event = buildEvent(null, "AUCUN_EMPLOYE_DISPONIBLE", titre, message, demande);
-        if (demande.getService() != null && demande.getService().getDepartement() != null) {
-            webSocketHandler.sendToDepartment(demande.getService().getDepartement().getIdDepartement(), event);
+        Long departmentId = demande.getService() != null && demande.getService().getDepartement() != null
+                ? demande.getService().getDepartement().getIdDepartement() : null;
+
+        if (departmentId != null) {
+            employeRepository.findByDepartementIdDepartement(departmentId).stream()
+                    .filter(Utilisateur::isActif)
+                    .forEach(u -> saveNoEmployeeAlert(u, demande, titre, message));
         }
-        webSocketHandler.sendToReceptionAndAdmin(event);
+        utilisateurRepository.findAll().stream()
+                .filter(Utilisateur::isActif)
+                .filter(u -> u.getRole() == Role.RECEPTIONNISTE || u.getRole() == Role.ADMIN)
+                .forEach(u -> saveNoEmployeeAlert(u, demande, titre, message));
+
+        afterCommit(() -> {
+            if (departmentId != null) webSocketHandler.sendToDepartment(departmentId, event);
+            webSocketHandler.sendToReceptionAndAdmin(event);
+        });
+    }
+
+    private void saveNoEmployeeAlert(Utilisateur utilisateur, Demande demande, String titre, String message) {
+        String key = demande.getIdDemande() + ":" + utilisateur.getIdUtilisateur() + ":AUCUN_EMPLOYE_DISPONIBLE";
+        if (notificationRepository.existsByCleAlerte(key)) return;
+        Notification notification = new Notification();
+        notification.setUtilisateur(utilisateur);
+        notification.setDemande(demande);
+        notification.setTitre(titre);
+        notification.setMessage(message);
+        notification.setDateCreation(LocalDateTime.now());
+        notification.setDateEnvoi(LocalDateTime.now());
+        notification.setStatutEnvoi(StatutNotification.ENVOYEE);
+        notification.setCleAlerte(key);
+        notificationRepository.save(notification);
+    }
+
+    private void afterCommit(Runnable action) {
+        if (!org.springframework.transaction.support.TransactionSynchronizationManager.isSynchronizationActive()) {
+            action.run();
+            return;
+        }
+        org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
+                new org.springframework.transaction.support.TransactionSynchronization() {
+                    @Override public void afterCommit() { action.run(); }
+                });
     }
 
     // =========================================================================
@@ -343,11 +382,20 @@ public class RealtimeNotificationService {
         String motifStr = motif != null && !motif.isBlank() ? motif : "Annulée par le client";
 
         String titre = "Demande annulée par le client";
+        String msgClient = "Votre demande " + demande.getReferenceDemande() + " a été annulée. Motif : " + motifStr;
+        if (demande.getClient() != null && demande.getClient().isActif()) {
+            saveNotification(demande.getClient(), demande, titre, msgClient);
+        }
         if (demande.getEmployeAssigne() != null) {
             saveNotification(demande.getEmployeAssigne(), demande, titre,
                     "L’intervention " + demande.getReferenceDemande() + " est annulée.");
         }
         String msg = "Chambre " + numChambre + " · " + serviceNom + " [" + demande.getReferenceDemande() + "]. Motif : " + motifStr;
+
+        // Historique durable pour la réception et les administrateurs.
+        utilisateurRepository.findAll().stream()
+                .filter(u -> u.isActif() && (u.getRole() == Role.RECEPTIONNISTE || u.getRole() == Role.ADMIN))
+                .forEach(u -> saveNotification(u, demande, titre, msg));
 
         WebSocketNotificationEvent event = buildEvent(null, "TACHE_ANNULEE", titre, msg, demande);
         Employe employe = demande.getEmployeAssigne();
@@ -361,7 +409,27 @@ public class RealtimeNotificationService {
                         if (destinataire != null) webSocketHandler.sendToUser(destinataire, event);
                         if (departement != null) webSocketHandler.sendToDepartment(departement, event);
                         webSocketHandler.sendToReceptionAndAdmin(event);
+                        if (demande.getClient() != null) {
+                            webSocketHandler.sendToUser(demande.getClient().getIdUtilisateur(),
+                                    buildEvent(null, "DEMANDE_ANNULEE_CLIENT", titre, msgClient, demande));
+                        }
                     }
+                });
+    }
+
+    /** Persiste et transmet au compte visé les changements effectués par un administrateur. */
+    @Transactional
+    public void notifyUserAccountChanged(Utilisateur utilisateur, String type, String titre, String message) {
+        if (utilisateur == null) return;
+        Notification n = saveNotification(utilisateur, null, titre, message);
+        WebSocketNotificationEvent event = new WebSocketNotificationEvent(
+                n.getIdNotification(), type, titre, message, null, null, null, null,
+                null, null, utilisateur.getIdUtilisateur(), utilisateur.getPrenom() + " " + utilisateur.getNom(),
+                null, null, null, LocalDateTime.now());
+        Long userId = utilisateur.getIdUtilisateur();
+        org.springframework.transaction.support.TransactionSynchronizationManager.registerSynchronization(
+                new org.springframework.transaction.support.TransactionSynchronization() {
+                    @Override public void afterCommit() { webSocketHandler.sendToUser(userId, event); }
                 });
     }
 }
