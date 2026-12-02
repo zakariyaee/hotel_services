@@ -2,7 +2,7 @@
   <!-- SIDEBAR -->
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <span class="brand-stars">★★★★★</span>
+      <span class="brand-stars">Hotel</span>
       <span class="brand-name">Intra-Hôtel</span>
     </div>
     <div class="sidebar-profile">
@@ -89,7 +89,7 @@
 
         @if (myTasks().length === 0) {
           <div class="empty-state">
-            <div class="empty-icon">📋</div>
+            
             <h3>Aucune tâche assignée</h3>
             <p>Consultez les tâches disponibles pour en prendre en charge une.</p>
             <button class="btn-primary" (click)="activeTab = 'pool'">Voir les tâches disponibles</button>
@@ -111,13 +111,13 @@
                   {{ task.clientPrenom }} {{ task.clientNom }} · Chambre <strong>{{ task.numChambre }}</strong>
                 </div>
                 @if (task.commentairesClient) {
-                  <p class="task-note">💬 {{ task.commentairesClient }}</p>
+                  <p class="task-note">{{ task.commentairesClient }}</p>
                 }
                 <div class="task-footer">
-                  <span class="task-time">⏱ {{ task.tempsTraitementEstime }} min estimées</span>
+                  <span class="task-time">{{ task.tempsTraitementEstime }} min estimées</span>
                   <span class="priority-badge" [class]="priorityClass(task.priorite)">{{ task.priorite }}</span>
                   @if (task.enRetard) {
-                    <span class="late-badge">⚠ +{{ task.retardMinutes }} min retard</span>
+                    <span class="late-badge">+{{ task.retardMinutes }} min retard</span>
                   }
                   @if (task.statut === 'EN_COURS' || task.statut === 'PRISE_EN_CHARGE') {
                     <button class="btn-complete" (click)="completeTask(task.idDemande)">✓ Terminer</button>
@@ -144,7 +144,7 @@
 
         @if (poolTasks().length === 0) {
           <div class="empty-state">
-            <div class="empty-icon">✅</div>
+            
             <h3>Aucune tâche en attente</h3>
             <p>Toutes les demandes de votre département ont déjà été prises en charge. Excellent travail d'équipe !</p>
           </div>
@@ -165,12 +165,12 @@
                   {{ task.clientPrenom }} {{ task.clientNom }} · Chambre <strong>{{ task.numChambre }}</strong>
                 </div>
                 @if (task.commentairesClient) {
-                  <p class="task-note">💬 {{ task.commentairesClient }}</p>
+                  <p class="task-note">{{ task.commentairesClient }}</p>
                 }
                 <div class="task-footer">
-                  <span class="task-time">⏱ {{ task.tempsTraitementEstime }} min</span>
+                  <span class="task-time">{{ task.tempsTraitementEstime }} min</span>
                   <span class="priority-badge" [class]="priorityClass(task.priorite)">{{ task.priorite }}</span>
-                  @if (task.enRetard) { <span class="late-badge">⚠ En retard</span> }
+                  @if (task.enRetard) { <span class="late-badge">En retard</span> }
                   <button class="btn-claim" (click)="claimTask(task.idDemande)">Prendre en charge →</button>
                 </div>
               </div>

@@ -2,7 +2,7 @@
   <!-- SIDEBAR -->
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <span class="brand-stars">★★★★★</span>
+      <span class="brand-stars">Hotel</span>
       <span class="brand-name">Intra-Hôtel</span>
     </div>
     <div class="sidebar-profile">
@@ -90,7 +90,7 @@
           </button>
         </div>
         @if (departmentTasks().length === 0) {
-          <div class="empty-state"><div class="empty-icon">✅</div><h3>Aucune tâche en cours dans votre département</h3></div>
+          <div class="empty-state"><h3>Aucune tâche en cours dans votre département</h3></div>
         } @else {
           <div class="task-list">
             @for (task of departmentTasks(); track task.idDemande) {
@@ -99,7 +99,7 @@
                   <div class="task-ref">{{ task.referenceDemande }}</div>
                   <div class="task-badges">
                     @if (task.necessiteSupervision) {
-                      <span class="badge-supervision">🎯 Supervision requise</span>
+                      <span class="badge-supervision">Supervision requise</span>
                     }
                     <span class="task-status" [class]="'status-' + task.statut">{{ statusLabel(task.statut) }}</span>
                   </div>
@@ -119,9 +119,9 @@
                   </div>
                 }
                 <div class="task-footer">
-                  <span class="task-time">⏱ {{ task.tempsTraitementEstime }} min</span>
+                  <span class="task-time">{{ task.tempsTraitementEstime }} min</span>
                   <span class="priority-badge" [class]="priorityClass(task.priorite)">{{ task.priorite }}</span>
-                  @if (task.enRetard) { <span class="late-badge">⚠ +{{ task.retardMinutes }} min</span> }
+                  @if (task.enRetard) { <span class="late-badge">+{{ task.retardMinutes }} min</span> }
                   @if (task.necessiteSupervision && task.statut === 'EN_ATTENTE') {
                     <button class="btn-assign" (click)="openAssignModal(task)">Affecter un employé →</button>
                   }
@@ -165,14 +165,14 @@
           <p class="section-desc">Demandes dépassant leur durée estimée de traitement.</p>
         </div>
         @if (alerts().length === 0) {
-          <div class="empty-state"><div class="empty-icon">🟢</div><h3>Aucune alerte en ce moment</h3><p>Toutes les tâches sont dans les délais. Excellent travail !</p></div>
+          <div class="empty-state"><h3>Aucune alerte en ce moment</h3><p>Toutes les tâches sont dans les délais. Excellent travail !</p></div>
         } @else {
           <div class="task-list">
             @for (task of alerts(); track task.idDemande) {
               <div class="task-card task-late">
                 <div class="task-header">
                   <div class="task-ref">{{ task.referenceDemande }}</div>
-                  <span class="late-badge large">⚠ +{{ task.retardMinutes }} min de retard</span>
+                  <span class="late-badge large">+{{ task.retardMinutes }} min de retard</span>
                 </div>
                 <div class="task-service"><strong>{{ task.serviceNom }}</strong></div>
                 <div class="task-client">
@@ -182,7 +182,7 @@
                   @if (task.nomEmployeAssigne) {
                     <span style="font-size:13px; color:#4b5853;">Assigné à : <strong>{{ task.nomEmployeAssigne }}</strong></span>
                   } @else {
-                    <span style="font-size:13px; color:#c0392b;">⚠ Non assigné</span>
+                    <span style="font-size:13px; color:#c0392b;">Non assigné</span>
                     @if (task.necessiteSupervision) {
                       <button class="btn-assign" (click)="openAssignModal(task)">Affecter maintenant →</button>
                     }

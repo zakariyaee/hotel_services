@@ -1551,3 +1551,28 @@
     }
   }
 }
+
+.brand { border:0; padding:0; background:transparent; }
+.hub-container { max-width:1140px; }
+.hero-banner {
+  min-height:235px; border-radius:4px;
+  background:linear-gradient(90deg,#12382ff5,#14382fcb 55%,#102921bf),var(--hotel-photo) center 58%/cover;
+}
+.hero-main-col .hero-title { font:400 clamp(36px,5vw,68px)/1.05 var(--display); }
+.hero-main-col .hero-badge { color:#eed8ac; }
+.hero-weather-col { border:1px solid #d9c194; border-radius:50% 50% 3px 3px; padding:28px 20px 16px; text-align:center; }
+.hero-weather-col .weather-temp { font:italic 40px var(--display); }
+.hub-container .section-title, .form-view-container .presentation-title { font:400 clamp(25px,3vw,38px)/1.14 var(--display); }
+.service-card { position:relative; background:#fffdf8; border-radius:3px; border-top:2px solid #b69865; }
+.service-card .service-card-content .card-title { font:400 25px/1.12 var(--display); }
+.service-card .card-icon-circle { border-radius:50% 50% 4px 4px; }
+.service-open { color:inherit; border:0; background:none; padding:0; text-align:left; cursor:pointer; }
+.service-open::after { content:''; position:absolute; inset:0; }
+.service-card:focus-within { outline:3px solid #a86a28; outline-offset:3px; }
+.service-card:hover .card-chevron { transform:translateX(4px); }
+.hub-container, .form-view-container { animation:maison-arrive .4s ease-out both; }
+.user-demandes-section { border-top:1px solid #c5b697; padding-top:26px; }
+@media(max-width:620px) {
+  .hero-banner { min-height:180px; padding:24px; }
+  .services-heading-bar { flex-wrap:wrap; gap:10px; }
+}

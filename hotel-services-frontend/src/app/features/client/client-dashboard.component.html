@@ -2,15 +2,15 @@
   <!-- HEADER -->
   <header class="luxury-header">
     <div class="header-inner">
-      <div class="brand" (click)="backToHub()">
+      <button type="button" class="brand" aria-label="Accueil client Hotel" (click)="backToHub()">
         <span class="brand-mark">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <circle cx="12" cy="12" r="10" />
             <path d="m8 12 2.5 2.5 5.5-6" />
           </svg>
         </span>
-        <span class="brand-name">MAISON <strong>ÉLAN</strong></span>
-      </div>
+        <span class="brand-name"> Hotel</span>
+      </button>
 
       <div class="header-actions">
         <!-- Notification button (Temps Réel) -->
@@ -68,11 +68,11 @@
         <div class="hero-main-col">
           <span class="hero-badge">{{ stayBadgeText }}</span>
           <h1 class="hero-title">Bonjour, {{ clientFirstName }}.</h1>
-          <p class="hero-sub">Que pouvons-nous faire pour vous aujourd'hui ?</p>
+          <p class="hero-sub">Commandez un service ou retrouvez le suivi de vos demandes.</p>
         </div>
         <div class="hero-weather-col">
-          <div class="weather-temp">24°</div>
-          <div class="weather-label">Paris · Ensoleillé</div>
+          <div class="weather-label">Votre chambre</div>
+          <div class="weather-temp">{{ roomNumber }}</div>
         </div>
       </section>
 
@@ -81,11 +81,10 @@
         <div class="services-heading-bar">
           <div>
             <span class="section-kicker">SERVICES EN CHAMBRE</span>
-            <h2 class="section-title">Comment pouvons-nous vous aider ?</h2>
+            <h2 class="section-title">La carte des services</h2>
           </div>
           <div class="live-status-pill">
-            <span class="pulse-dot"></span>
-            <span>Équipe disponible</span>
+            <span>{{ serviceCards.length }} prestation{{ serviceCards.length > 1 ? "s" : "" }}</span>
           </div>
         </div>
 
@@ -98,7 +97,7 @@
             </div>
           }
           @for (card of serviceCards; track card.id) {
-            <article class="service-card" (click)="openServiceRequest(card)">
+            <article class="service-card">
               <div class="service-card-top">
                 <div class="card-icon-circle">
                   @switch (card.icon) {
@@ -146,7 +145,7 @@
               </div>
 
               <div class="service-card-content">
-                <h3 class="card-title">{{ card.title }}</h3>
+                <h3 class="card-title"><button type="button" class="service-open" (click)="openServiceRequest(card)">{{ card.title }}</button></h3>
                 <p class="card-subtitle">{{ card.subtitle }}</p>
               </div>
 
@@ -167,7 +166,7 @@
         <div class="demandes-section-header">
           <div class="title-col">
             <span class="section-kicker">SUIVI EN DIRECT</span>
-            <h2 class="section-title">Vos demandes enregistrées ({{ demandes().length }})</h2>
+            <h2 class="section-title">Mes demandes ({{ demandes().length }})</h2>
           </div>
 
           <!-- Status Filters -->

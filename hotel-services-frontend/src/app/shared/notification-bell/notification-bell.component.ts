@@ -53,7 +53,7 @@ import { WsNotification } from '../../core/models/notification.model';
             @for (n of ws.notifications(); track n.idNotification ?? n.timestamp) {
               <div class="notif-item" [class.unread]="!n.read" (click)="read(n)">
                 <div class="notif-icon" [ngClass]="iconClass(n.type)">
-                  {{ iconEmoji(n.type) }}
+                  <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 17h14l-2-3V9a5 5 0 0 0-10 0v5z M10 20h4"/></svg>
                 </div>
                 <div class="notif-content">
                   <div class="notif-title">{{ n.titre }}</div>
@@ -334,23 +334,6 @@ export class NotificationBellComponent {
   markAll(): void { this.ws.markAllRead(); }
 
   read(n: WsNotification): void { this.ws.markOneRead(n); }
-
-  iconEmoji(type: string): string {
-    const map: Record<string, string> = {
-      NOUVELLE_DEMANDE: '🔔',
-      DEMANDE_CREEE_CLIENT: '✅',
-      TACHE_PRISE_EN_CHARGE: '👷',
-      TACHE_PRISE_EN_CHARGE_STAFF: '👷',
-      TACHE_ASSIGNEE_EMPLOYE: '📋',
-      TACHE_ASSIGNEE_CLIENT: '📋',
-      TACHE_ASSIGNEE_RECEPTION: '📋',
-      TACHE_TERMINEE: '✅',
-      TACHE_TERMINEE_STAFF: '✅',
-      TACHE_REJETEE: '❌',
-      TACHE_ANNULEE: '⚠️',
-    };
-    return map[type] ?? '📣';
-  }
 
   iconClass(type: string): string {
     if (type?.includes('NOUVELLE') || type?.includes('CREEE')) return 'notif-icon icon-new';

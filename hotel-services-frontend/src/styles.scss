@@ -12,3 +12,41 @@
 * { box-sizing: border-box; }
 body { margin: 0; font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: var(--ink); background: var(--cream); }
 button, input { font: inherit; }
+
+:root {
+  --display: 'Baskerville', 'Palatino Linotype', Georgia, serif;
+  --hotel-photo: url('/maison-elan.jpg');
+}
+@keyframes maison-arrive {
+  from { opacity:0; transform:translateY(12px); }
+  to { opacity:1; transform:none; }
+}
+::view-transition-group(hotel-window) { animation-duration:.6s; animation-timing-function:cubic-bezier(.2,.7,.22,1); }
+:focus-visible { outline:3px solid #a86a28; outline-offset:3px; }
+.staff-layout .sidebar { background:#163832; }
+.staff-layout .sidebar .brand-name, .staff-layout .staff-page-title,
+.admin-dashboard .page-intro h1 { font-family:var(--display); font-weight:400; letter-spacing:-.025em; }
+.staff-layout .sidebar .brand-name { font-size:24px; }
+.staff-layout .sidebar .brand-stars { color:#ead1a7; font-size:10px; }
+.staff-layout .sidebar .nav-item.active { color:#fff1d8; background:#37564d; box-shadow:inset 2px 0 #d5af74; }
+.connected-page .connected-header { border-bottom:2px solid #c2a577; }
+@media(prefers-reduced-motion:reduce) {
+  *, *::before, *::after { animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; scroll-behavior:auto !important; }
+}
+
+/* The two halves of the doorway pivot in opposite directions on the return trip. */
+@keyframes door-leave {
+  to { opacity:0; transform:perspective(1300px) rotateY(-42deg) scale(.92); }
+}
+@keyframes door-enter {
+  from { opacity:0; transform:perspective(1300px) rotateY(36deg) translateX(8%); }
+}
+html[data-passage]::view-transition-old(root) {
+  transform-origin:left center; animation:door-leave .68s cubic-bezier(.4,0,.65,1) both;
+}
+html[data-passage]::view-transition-new(root) {
+  transform-origin:right center; animation:door-enter .76s cubic-bezier(.18,.7,.22,1) both;
+}
+html[data-passage="revenir"]::view-transition-old(root) { animation:door-enter .68s reverse both; transform-origin:right center; }
+html[data-passage="revenir"]::view-transition-new(root) { animation:door-leave .76s reverse both; transform-origin:left center; }
+html[data-passage]::view-transition-group(hotel-window) { animation-duration:.76s; z-index:-1; }

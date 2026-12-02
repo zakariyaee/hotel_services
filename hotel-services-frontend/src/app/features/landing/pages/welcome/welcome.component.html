@@ -1,21 +1,36 @@
-<main class="welcome-page">
-  <header class="welcome-header">
-    <div class="brand brand-light"><span class="brand-mark">⌁</span></div>
-    <a class="header-link" routerLink="/login">Accéder à mon espace</a>
-  </header>
-
-  <section class="welcome-content">
-    <span class="eyebrow eyebrow-light">Bienvenue </span>
-    <h1>Un séjour pensé pour vous.</h1>
-    <p>
-      Retrouvez tous les services de l’hôtel et profitez d’une expérience simple,
-      élégante et personnalisée.
-    </p>
-    <a class="primary-button" routerLink="/login">Accéder à mon espace <span>→</span></a>
-  </section>
-
-  <footer class="welcome-footer">
-    <span>Votre confort, notre attention.</span>
-    <span>Hôtel Maison Élan</span>
-  </footer>
+<main>
+  <div class="stage" aria-hidden="true">
+    <div class="film">
+      @if (videoEnabled()) {
+        <video #movie autoplay muted loop playsinline poster="/galerie-elan.jpg"
+          (playing)="playing.set(true)" (pause)="playing.set(false)" (error)="videoEnabled.set(false)">
+          <source src="/galerie-elan.mp4" type="video/mp4">
+        </video>
+      }
+    </div>
+    <div class="pendant">
+      <div class="key">
+        <div class="face front"><i></i><small>MAISON</small><b>É</b></div>
+        <div class="face reverse"><i></i><small>HÔTEL</small><b>M</b></div>
+      </div>
+    </div>
+  </div>
+  <div class="story">
+    <header><span class="wordmark">Hotel</span><a routerLink="/login">Se connecter <span aria-hidden="true">↗</span></a></header>
+    <section class="arrival">
+      <div><p class="kicker">La conciergerie</p><h1>Les clés<br><em>du séjour.</em></h1>
+      <a class="enter" routerLink="/login">Accéder à mon espace <span aria-hidden="true">→</span></a></div>
+      <a class="scroll" href="#services" (click)="services.scrollIntoView(); $event.preventDefault()">Découvrir les services <span aria-hidden="true">↓</span></a>
+    </section>
+    <section class="chapter" id="services" #services>
+      <div class="chapter-copy"><p class="kicker">Les services en chambre</p>
+      <h2>À votre <em>rythme.</em></h2><p>Un petit-déjeuner en chambre, du linge frais ou une demande particulière ? Retrouvez les prestations disponibles et suivez vos demandes depuis votre espace.</p>
+      <a class="enter" routerLink="/login">Ouvrir mon carnet de séjour <span aria-hidden="true">↗</span></a></div>
+    </section>
+  </div>
+  @if (videoEnabled()) {
+    <button class="playback" type="button" (click)="toggleVideo()" [attr.aria-label]="playing() ? 'Mettre la vidéo en pause' : 'Lire la vidéo'">
+      <span aria-hidden="true">{{ playing() ? 'Ⅱ' : '▷' }}</span>
+    </button>
+  }
 </main>
