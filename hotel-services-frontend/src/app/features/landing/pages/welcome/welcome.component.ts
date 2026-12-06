@@ -29,10 +29,12 @@ export class WelcomeComponent implements OnDestroy {
     if (this.frame) return;
     this.frame = requestAnimationFrame(() => {
       const page = this.host.nativeElement;
-      const bounds = page.getBoundingClientRect();
-      const progress = Math.max(0, Math.min(1, -bounds.top / Math.max(1, bounds.height - innerHeight)));
-      page.style.setProperty('--turn', (progress * 320 - 20) + 'deg');
-      page.style.setProperty('--tilt', (8 - progress * 17) + 'deg');
+      const viewport = document.scrollingElement ?? document.documentElement;
+      const distance = viewport.scrollHeight - viewport.clientHeight;
+      const offset = viewport.scrollTop;
+      const progress = distance <= 0 || offset <= 0 ? 0
+        : offset >= distance - 0.5 ? 1 : offset / distance;
+      page.style.setProperty('--turn', (progress * 360) + 'deg');
       page.style.setProperty('--zoom', String(1 + progress * .16));
       this.frame = 0;
     });

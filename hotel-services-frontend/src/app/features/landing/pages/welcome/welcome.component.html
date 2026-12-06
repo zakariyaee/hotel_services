@@ -2,9 +2,9 @@
   <div class="stage" aria-hidden="true">
     <div class="film">
       @if (videoEnabled()) {
-        <video #movie autoplay muted loop playsinline poster="/galerie-elan.jpg"
+        <video #movie autoplay muted loop playsinline poster="/piscine-lumiere.jpg"
           (playing)="playing.set(true)" (pause)="playing.set(false)" (error)="videoEnabled.set(false)">
-          <source src="/galerie-elan.mp4" type="video/mp4">
+          <source src="/piscine-lumiere.mp4" type="video/mp4">
         </video>
       }
     </div>

@@ -1,11 +1,11 @@
-:host { display:block; --turn:-20deg; --tilt:8deg; --zoom:1; color:#fff7e8; background:#152622; }
+:host { display:block; --turn:0deg; --zoom:1; color:#fff7e8; background:#152622; }
 main { position:relative; isolation:isolate; }
 .stage { position:sticky; top:0; height:100svh; overflow:hidden; pointer-events:none; }
-.film { position:absolute; inset:0; background:#20332e url('/galerie-elan.jpg') center/cover; transform:scale(var(--zoom)); view-transition-name:hotel-window; }
+.film { position:absolute; inset:0; background:#20332e url('/piscine-lumiere.jpg') center/cover; transform:scale(var(--zoom)); view-transition-name:hotel-window; }
 video { width:100%; height:100%; object-fit:cover; }
 .stage::after { content:''; position:absolute; inset:0; background:linear-gradient(90deg,#0c1b19da,transparent 94%),linear-gradient(0deg,#101d1bcc,transparent 60%,#12232175); }
 .pendant { position:absolute; z-index:1; right:12vw; top:31%; perspective:850px; }
-.key { position:relative; width:clamp(118px,14vw,216px); aspect-ratio:.64; transform-style:preserve-3d; transform:rotateZ(var(--tilt)) rotateY(var(--turn)); }
+.key { position:relative; width:clamp(118px,14vw,216px); aspect-ratio:.64; transform-style:preserve-3d; transform:rotateY(var(--turn)); }
 .face { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; flex-direction:column; gap:6%; border-radius:48% 48% 46% 46%; backface-visibility:hidden; border:2px solid #e1cb98; outline:1px solid #9b7947; outline-offset:-8px; background:linear-gradient(115deg,#8f6e43,#efdbad 42%,#c6a570 68%,#9b794c); color:#332c20; box-shadow:6px 11px 28px #0005; }
 .face i { width:12%; aspect-ratio:1; border-radius:50%; background:#23322c; box-shadow:inset 1px 2px 3px #000,0 1px 1px #fff; }
 .face b { font:italic clamp(46px,6vw,90px)/.9 var(--display); }
