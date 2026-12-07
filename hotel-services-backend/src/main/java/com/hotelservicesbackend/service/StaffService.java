@@ -142,14 +142,16 @@ public class StaffService {
         }
 
         StatutDemande ancienStatut = demande.getStatut();
+        LocalDateTime maintenant = LocalDateTime.now();
         demande.setEmployeAssigne(employe);
-        demande.setStatut(StatutDemande.PRISE_EN_CHARGE);
-        demande.setDatePriseEnCharge(LocalDateTime.now());
-        demande.setDateModification(LocalDateTime.now());
+        demande.setStatut(StatutDemande.EN_COURS);
+        demande.setDatePriseEnCharge(maintenant);
+        demande.setDateDebutTraitement(maintenant);
+        demande.setDateModification(maintenant);
 
         Demande saved = demandeRepository.save(demande);
         historiqueDemandeService.record(saved, ancienStatut, saved.getStatut(), email, "Demande prise en charge");
-        notificationService.notifyTaskAssigned(saved, employe, employe);
+        notificationService.notifyTaskClaimed(saved, employe);
         return mapToStaffDemandeResponse(saved);
     }
 

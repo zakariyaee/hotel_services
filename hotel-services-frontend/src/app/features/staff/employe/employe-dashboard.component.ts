@@ -72,6 +72,16 @@ export class EmployeDashboardComponent implements OnInit, OnDestroy {
     });
   }
 
+  claimTask(id: number): void {
+    this.staffApi.claimTask(id).subscribe({
+      next: () => {
+        this.showToast('Tâche prise en charge !', false);
+        this.loadAll();
+      },
+      error: (err) => this.showToast(err.error?.message || 'Erreur lors de la prise en charge.', true),
+    });
+  }
+
   startTask(id: number): void {
     this.staffApi.startTask(id).subscribe({
       next: () => this.loadAll(),

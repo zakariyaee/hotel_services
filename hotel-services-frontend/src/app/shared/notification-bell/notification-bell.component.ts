@@ -348,6 +348,7 @@ export class NotificationBellComponent {
   formatTime(ts: string): string {
     try {
       const d = new Date(ts);
+      if (Number.isNaN(d.getTime())) return '';
       const now = new Date();
       const diff = Math.floor((now.getTime() - d.getTime()) / 1000);
       if (diff < 60) return 'À l\'instant';

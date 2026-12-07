@@ -42,7 +42,7 @@ public class Demande {
     }
 
     public boolean annulableA(java.time.Instant instant) {
-        return (statut == StatutDemande.EN_ATTENTE || statut == StatutDemande.PRISE_EN_CHARGE)
+        return statut == StatutDemande.EN_ATTENTE
                 && dateDebutTraitement == null && instant.isBefore(getLimiteAnnulation());
     }
 

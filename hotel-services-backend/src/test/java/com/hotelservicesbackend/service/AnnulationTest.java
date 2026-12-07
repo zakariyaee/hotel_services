@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class AnnulationTest {
-    @Test void conserveLeDelaiEtFermeAuDemarrageOuALaSecondeLimite() {
+    @Test void conserveLeDelaiEtFermeALaPriseEnChargeOuALaSecondeLimite() {
         Service service = new Service();
         service.setDelaiAnnulationMinutes(5);
         Demande d = new Demande();
@@ -19,9 +19,11 @@ class AnnulationTest {
         var fin = d.getDateCreation().atZone(ZoneId.systemDefault()).toInstant().plusSeconds(300);
         service.setDelaiAnnulationMinutes(10);
         assertEquals(fin, d.getLimiteAnnulation());
-        d.setStatut(StatutDemande.PRISE_EN_CHARGE);
+        d.setStatut(StatutDemande.EN_ATTENTE);
         assertTrue(d.annulableA(fin.minusSeconds(1)));
         assertFalse(d.annulableA(fin));
+        d.setStatut(StatutDemande.PRISE_EN_CHARGE);
+        assertFalse(d.annulableA(fin.minusSeconds(1)));
         d.setStatut(StatutDemande.EN_COURS);
         assertFalse(d.annulableA(fin.minusSeconds(1)));
     }

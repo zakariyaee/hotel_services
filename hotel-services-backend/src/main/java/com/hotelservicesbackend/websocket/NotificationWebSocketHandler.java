@@ -1,6 +1,7 @@
 package com.hotelservicesbackend.websocket;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.SerializationFeature;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 import com.hotelservicesbackend.dto.notification.WebSocketNotificationEvent;
 import com.hotelservicesbackend.entity.enums.Role;
@@ -45,6 +46,7 @@ public class NotificationWebSocketHandler extends TextWebSocketHandler {
         this.employeRepository = employeRepository;
         this.objectMapper = new ObjectMapper();
         this.objectMapper.registerModule(new JavaTimeModule());
+        this.objectMapper.disable(SerializationFeature.WRITE_DATES_AS_TIMESTAMPS);
     }
 
     @Override
@@ -118,6 +120,7 @@ public class NotificationWebSocketHandler extends TextWebSocketHandler {
     }
 
     private void authenticateAndRegister(WebSocketSession session, String token) {
+        if (sessionMetadata.containsKey(session.getId())) return;
         try {
             String email = jwtUtil.extractUsername(token);
             Long userId = jwtUtil.extractUserId(token);

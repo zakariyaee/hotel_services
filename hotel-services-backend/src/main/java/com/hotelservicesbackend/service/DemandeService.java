@@ -348,7 +348,7 @@ public class DemandeService {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Le client peut uniquement annuler sa demande.");
         }
         if (!demande.annulableA(java.time.Instant.now())) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Le délai est expiré ou l’intervention a déjà commencé.");
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Seule une demande en attente peut être annulée avant la fin du délai.");
         }
     }
 }

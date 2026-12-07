@@ -98,7 +98,7 @@ export class ClientDashboardComponent implements OnInit, OnDestroy {
 
   get secondesRestantes(): number {
     const d = this.selectedModalDemande;
-    if (!d?.limiteAnnulation || !['EN_ATTENTE', 'PRISE_EN_CHARGE'].includes(d.status)) return 0;
+    if (!d?.limiteAnnulation || d.status !== 'EN_ATTENTE') return 0;
     return Math.max(0, Math.ceil((Date.parse(d.limiteAnnulation) - this.now()) / 1000));
   }
 
