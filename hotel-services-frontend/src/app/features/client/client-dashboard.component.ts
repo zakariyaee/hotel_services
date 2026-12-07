@@ -145,7 +145,7 @@ export class ClientDashboardComponent implements OnInit, OnDestroy {
   }
 
   get stayBadgeText(): string {
-    return 'SÉJOUR EN COURS · 5 ÉTOILES';
+    return 'Votre carnet de séjour';
   }
 
   get userInitials(): string {

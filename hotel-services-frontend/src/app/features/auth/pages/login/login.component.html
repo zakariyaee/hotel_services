@@ -1,24 +1,25 @@
 <main class="login-page">
   <section class="login-visual">
-    <div class="brand brand-light"><span class="brand-mark">⌁</span> MAISON <strong>ÉLAN</strong></div>
+    <div class="brand brand-light"><span class="brand-mark">É</span> Hotel - </div>
     <div class="visual-copy">
       <span class="eyebrow eyebrow-light">Votre séjour, simplement</span>
-      <h1>Tout le confort de l’hôtel, à portée de main.</h1>
+      <h1>Bienvenue à la maison.</h1>
       <p>Room service, conciergerie, gouvernance et assistance technique directement depuis votre chambre.</p>
     </div>
   </section>
 
   <section class="login-panel">
     <div class="login-form">
-      <div class="brand"><span class="brand-mark">⌁</span> MAISON <strong>ÉLAN</strong></div>
+      <a routerLink="/" class="back-home"><span aria-hidden="true">←</span> Retour à l’accueil</a>
+      <div class="brand"><span class="brand-mark">É</span> Hotel - </div>
       
       <span class="eyebrow">Bienvenue</span>
-      <h1>Accédez à votre espace</h1>
+      <h1>Votre espace personnel</h1>
       <p class="muted">Saisissez votre email et mot de passe pour accéder à vos services.</p>
 
       @if (isAutoLogin()) {
         <div class="qr-auto-alert">
-          <span class="qr-icon">📱</span>
+          
           <div>
             <strong>Pass QR Code détecté</strong>
             <p>Connexion automatique en cours...</p>
@@ -50,7 +51,7 @@
         </label>
 
         @if (errorMessage()) { 
-          <p class="error-message">⚠️ {{ errorMessage() }}</p> 
+          <p class="error-message" role="alert">{{ errorMessage() }}</p> 
         }
 
         <button class="primary-button" type="submit" [disabled]="isLoading()">
@@ -87,7 +88,7 @@
         <button type="button" class="demo-chip" (click)="fillDemo('admin@hotel.com', 'admin123')">Admin</button>
       </div>
 
-      <p class="secure-note">✓ Portail sécurisé · Maison Élan Hospitality</p>
+      
     </div>
   </section>
 
@@ -114,7 +115,7 @@
 
           @if (scannerError()) {
             <div class="scanner-status error">
-              <span>⚠️</span>
+              
               <p>{{ scannerError() }}</p>
             </div>
           }

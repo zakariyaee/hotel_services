@@ -2,7 +2,7 @@
   <!-- SIDEBAR -->
   <aside class="sidebar">
     <div class="sidebar-brand">
-      <span class="brand-stars">★★★★★</span>
+      <span class="brand-stars">Hotel</span>
       <span class="brand-name">Tour de Contrôle</span>
     </div>
     <div class="sidebar-profile">
@@ -69,32 +69,32 @@
         @if (overview()) {
           <div class="kpi-grid">
             <div class="kpi-card kpi-total">
-              <span class="kpi-icon">📋</span>
+              
               <span class="kpi-num">{{ overview()!.totalDemandes }}</span>
               <span class="kpi-label">Demandes totales</span>
             </div>
             <div class="kpi-card kpi-pending">
-              <span class="kpi-icon">⏳</span>
+              
               <span class="kpi-num">{{ overview()!.demandesEnAttente }}</span>
               <span class="kpi-label">En attente</span>
             </div>
             <div class="kpi-card kpi-inprogress">
-              <span class="kpi-icon">⚙️</span>
+              
               <span class="kpi-num">{{ overview()!.demandesEnCours }}</span>
               <span class="kpi-label">En cours de traitement</span>
             </div>
             <div class="kpi-card kpi-done">
-              <span class="kpi-icon">✅</span>
+              
               <span class="kpi-num">{{ overview()!.demandesTerminees }}</span>
               <span class="kpi-label">Terminées</span>
             </div>
             <div class="kpi-card kpi-alert" [class.kpi-alert-active]="overview()!.alertesRetard > 0">
-              <span class="kpi-icon">⚠️</span>
+              
               <span class="kpi-num">{{ overview()!.alertesRetard }}</span>
               <span class="kpi-label">Alertes SLA / Retard</span>
             </div>
             <div class="kpi-card kpi-rooms">
-              <span class="kpi-icon">🏨</span>
+              
               <span class="kpi-num">{{ overview()!.totalChambresOccupees }}</span>
               <span class="kpi-label">Chambres occupées</span>
             </div>
@@ -149,7 +149,7 @@
         </div>
 
         @if (filteredDemandes.length === 0) {
-          <div class="empty-state"><div class="empty-icon">📋</div><h3>Aucune demande trouvée</h3></div>
+          <div class="empty-state"><h3>Aucune demande trouvée</h3></div>
         } @else {
           <div class="task-list">
             @for (task of filteredDemandes; track task.idDemande) {
@@ -172,9 +172,9 @@
                   <div class="task-unassigned">Non encore assigné</div>
                 }
                 <div class="task-footer">
-                  <span class="task-time">⏱ {{ task.tempsTraitementEstime }} min</span>
+                  <span class="task-time">{{ task.tempsTraitementEstime }} min</span>
                   <span class="priority-badge" [class]="priorityClass(task.priorite)">{{ task.priorite }}</span>
-                  @if (task.enRetard) { <span class="late-badge">⚠ +{{ task.retardMinutes }} min retard</span> }
+                  @if (task.enRetard) { <span class="late-badge">+{{ task.retardMinutes }} min retard</span> }
                 </div>
               </div>
             }
