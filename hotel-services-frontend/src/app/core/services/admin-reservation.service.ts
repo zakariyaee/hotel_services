@@ -5,7 +5,7 @@ import { AdminReservation, CreateReservationDto } from '../models/admin-reservat
 
 @Injectable({ providedIn: 'root' })
 export class AdminReservationService {
-  private readonly apiUrl = 'http://localhost:8090/api/admin/reservations';
+  private readonly apiUrl = `${environment.apiUrl}/admin/reservations`;
 
   constructor(private http: HttpClient) {}
 
@@ -22,3 +22,4 @@ export class AdminReservationService {
   }
 }
 
+import { environment } from '../../../environments/environment';

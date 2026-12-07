@@ -5,7 +5,7 @@ import { AdminStatistics } from '../models/admin-statistics.model';
 
 @Injectable({ providedIn: 'root' })
 export class AdminStatisticsService {
-  private readonly apiUrl = 'http://localhost:8090/api/admin/statistics';
+  private readonly apiUrl = `${environment.apiUrl}/admin/statistics`;
 
   constructor(private http: HttpClient) {}
 
@@ -13,3 +13,4 @@ export class AdminStatisticsService {
     return this.http.get<AdminStatistics>(this.apiUrl);
   }
 }
+import { environment } from '../../../environments/environment';

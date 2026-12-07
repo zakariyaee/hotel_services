@@ -1,0 +1,69 @@
+services:
+  frontend:
+    build: ./hotel-services-frontend
+    ports:
+      - "${HOTEL_BIND_ADDRESS:-127.0.0.1}:${HOTEL_PORT:-8080}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped
+    networks: [web]
+
+  backend:
+    build: ./hotel-services-backend
+    environment:
+      SPRING_DATASOURCE_URL: "jdbc:mysql://db:3306/hotel_services_db?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true"
+      SPRING_DATASOURCE_USERNAME: hotel_app
+      SPRING_DATASOURCE_PASSWORD: "${HOTEL_DB_PASSWORD:?Définir HOTEL_DB_PASSWORD dans .env}"
+      SPRING_SQL_INIT_MODE: "${HOTEL_SQL_INIT_MODE:-always}"
+      SERVER_FORWARD_HEADERS_STRATEGY: framework
+      MANAGEMENT_HEALTH_MAIL_ENABLED: "false"
+      APP_FRONTEND_URL: "${HOTEL_PUBLIC_URL:-http://localhost:${HOTEL_PORT:-8080}}"
+      JWT_SECRET: "${HOTEL_JWT_SECRET:?Définir HOTEL_JWT_SECRET dans .env}"
+      SPRING_MAIL_HOST: "${SPRING_MAIL_HOST:-smtp.gmail.com}"
+      SPRING_MAIL_PORT: "${SPRING_MAIL_PORT:-587}"
+      SPRING_MAIL_USERNAME: "${SPRING_MAIL_USERNAME:-}"
+      SPRING_MAIL_PASSWORD: "${SPRING_MAIL_PASSWORD:-}"
+      APP_MAIL_FROM: "${APP_MAIL_FROM:-Grand Hôtel Intra-Services}"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8090/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      start_period: 40s
+      retries: 12
+    restart: unless-stopped
+    networks: [web, data]
+
+  db:
+    image: mariadb:11.4
+    environment:
+      MARIADB_DATABASE: hotel_services_db
+      MARIADB_USER: hotel_app
+      MARIADB_PASSWORD: "${HOTEL_DB_PASSWORD:?Définir HOTEL_DB_PASSWORD dans .env}"
+      MARIADB_ROOT_PASSWORD: "${HOTEL_DB_ROOT_PASSWORD:?Définir HOTEL_DB_ROOT_PASSWORD dans .env}"
+    volumes:
+      - database:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      start_period: 30s
+      retries: 15
+    restart: unless-stopped
+    networks: [data]
+
+networks:
+  web:
+  data:
+    internal: true
+
+volumes:
+  database:

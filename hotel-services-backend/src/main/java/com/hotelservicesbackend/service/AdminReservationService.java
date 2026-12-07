@@ -14,6 +14,7 @@ import com.hotelservicesbackend.repository.ClientAccessTokenRepository;
 import com.hotelservicesbackend.repository.ClientRepository;
 import com.hotelservicesbackend.repository.ReservationRepository;
 import org.springframework.http.HttpStatus;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -36,6 +37,9 @@ public class AdminReservationService {
     private final PasswordEncoder passwordEncoder;
     private final QrCodeService qrCodeService;
     private final EmailNotificationService emailNotificationService;
+
+    @Value("${app.frontend-url:http://localhost:4200}")
+    private String frontendUrl = "http://localhost:4200";
 
     private static final String CHARACTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     private final SecureRandom random = new SecureRandom();
@@ -218,7 +222,7 @@ public class AdminReservationService {
     }
 
     private String buildAutoLoginUrl(String email, String code) {
-        return "http://localhost:4200/login?email=" + URLEncoder.encode(email, StandardCharsets.UTF_8)
+        return frontendUrl.replaceFirst("/+$", "") + "/login?email=" + URLEncoder.encode(email, StandardCharsets.UTF_8)
                 + "&code=" + URLEncoder.encode(code, StandardCharsets.UTF_8)
                 + "&auto=true";
     }

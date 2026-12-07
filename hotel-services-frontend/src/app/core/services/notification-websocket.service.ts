@@ -2,9 +2,9 @@ import { Injectable, signal, OnDestroy } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
 import { WsNotification, NotificationResponse } from '../models/notification.model';
+import { environment } from '../../../environments/environment';
 
-const WS_URL = 'ws://localhost:8090/ws/notifications';
-const API_URL = 'http://localhost:8090/api/notifications';
+const API_URL = `${environment.apiUrl}/notifications`;
 
 @Injectable({ providedIn: 'root' })
 export class NotificationWebSocketService implements OnDestroy {
@@ -75,11 +75,13 @@ export class NotificationWebSocketService implements OnDestroy {
   private openSocket(): void {
     if (this.isExplicitlyClosed || !this.token) return;
 
-    let url = `${WS_URL}?token=${encodeURIComponent(this.token)}`;
-    if (this.departementId) url += `&departementId=${this.departementId}`;
+    const url = new URL(environment.notificationWebSocketUrl, window.location.href);
+    url.protocol = url.protocol === 'https:' ? 'wss:' : url.protocol === 'http:' ? 'ws:' : url.protocol;
+    url.searchParams.set('token', this.token);
+    if (this.departementId) url.searchParams.set('departementId', String(this.departementId));
 
     try {
-      this.ws = new WebSocket(url);
+      this.ws = new WebSocket(url.toString());
     } catch {
       this.scheduleReconnect();
       return;

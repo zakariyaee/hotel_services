@@ -74,9 +74,9 @@ INSERT IGNORE INTO receptionniste (id_utilisateur, poste_reception, extension_te
 (2, 'Accueil Hall Principal', '1001');
 
 -- Personnel superviseurs
-INSERT IGNORE INTO personnel (id_utilisateur, access, niveau_acces, actif) VALUES
-(6, 1, 'SUPERVISEUR_DEPARTEMENT', 1),
-(7, 1, 'SUPERVISEUR_DEPARTEMENT', 1);
+INSERT IGNORE INTO personnel (id_utilisateur, access, niveau_acces) VALUES
+(6, 1, 'SUPERVISEUR_DEPARTEMENT'),
+(7, 1, 'SUPERVISEUR_DEPARTEMENT');
 
 -- Agents
 INSERT IGNORE INTO agent (id_utilisateur, disponible) VALUES

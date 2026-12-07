@@ -14,7 +14,7 @@ import {
   providedIn: 'root',
 })
 export class StaffService {
-  private readonly baseUrl = 'http://localhost:8090/api/staff';
+  private readonly baseUrl = `${environment.apiUrl}/staff`;
 
   constructor(private http: HttpClient) {}
 
@@ -96,3 +96,4 @@ export class StaffService {
   }
 }
 
+import { environment } from '../../../environments/environment';

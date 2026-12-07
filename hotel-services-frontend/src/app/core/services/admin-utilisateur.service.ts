@@ -7,7 +7,7 @@ import { AdminUtilisateur, CreateAdminUtilisateurDto } from '../models/admin-uti
   providedIn: 'root',
 })
 export class AdminUtilisateurService {
-  private readonly apiUrl = 'http://localhost:8090/api/admin/utilisateurs';
+  private readonly apiUrl = `${environment.apiUrl}/admin/utilisateurs`;
 
   constructor(private http: HttpClient) {}
 
@@ -47,3 +47,4 @@ export class AdminUtilisateurService {
   }
 }
 
+import { environment } from '../../../environments/environment';

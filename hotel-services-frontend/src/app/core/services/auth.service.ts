@@ -8,7 +8,7 @@ import { GuestAccessRequest } from '../models/guest-access-request.model';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
-  private readonly apiUrl = 'http://localhost:8090/api/auth';
+  private readonly apiUrl = `${environment.apiUrl}/auth`;
   private readonly storageKey = 'hotel_services_user';
   private readonly tokenKey = 'hotel_services_token';
   private readonly guestInfoKey = 'hotel_services_guest_info';
@@ -131,3 +131,4 @@ export class AuthService {
     return 'Zakaria Allouch';
   }
 }
+import { environment } from '../../../environments/environment';
