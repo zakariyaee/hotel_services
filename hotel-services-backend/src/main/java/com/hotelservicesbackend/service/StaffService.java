@@ -22,6 +22,10 @@ import java.util.stream.Collectors;
 @Transactional(readOnly = true)
 public class StaffService {
 
+    private static final Comparator<Demande> MOST_RECENT_FIRST = Comparator
+            .comparing(Demande::getDateCreation, Comparator.nullsLast(Comparator.reverseOrder()))
+            .thenComparing(Demande::getIdDemande, Comparator.nullsLast(Comparator.reverseOrder()));
+
     private final DemandeRepository demandeRepository;
     private final EmployeRepository employeRepository;
     private final UtilisateurRepository utilisateurRepository;
@@ -90,7 +94,7 @@ public class StaffService {
     public List<StaffDemandeResponse> getEmployeeTasks(String email) {
         Employe employe = getEmployeByEmail(email);
         List<Demande> list = demandeRepository.findByEmployeAssigne_IdUtilisateur(employe.getIdUtilisateur());
-        return list.stream().map(this::mapToStaffDemandeResponse).collect(Collectors.toList());
+        return list.stream().sorted(MOST_RECENT_FIRST).map(this::mapToStaffDemandeResponse).collect(Collectors.toList());
     }
 
     public StaffProfileResponse getEmployeeProfile(String email) {
@@ -117,6 +121,7 @@ public class StaffService {
 
         return pool.stream()
                 .filter(d -> d.getStatut() == StatutDemande.EN_ATTENTE)
+                .sorted(MOST_RECENT_FIRST)
                 .map(this::mapToStaffDemandeResponse)
                 .collect(Collectors.toList());
     }
@@ -238,7 +243,7 @@ public class StaffService {
                     .collect(Collectors.toList());
         }
 
-        return list.stream().map(this::mapToStaffDemandeResponse).collect(Collectors.toList());
+        return list.stream().sorted(MOST_RECENT_FIRST).map(this::mapToStaffDemandeResponse).collect(Collectors.toList());
     }
 
     public List<StaffMemberResponse> getDepartmentTeamForSupervisor(String email) {
@@ -404,6 +409,7 @@ public class StaffService {
                     }
                     return true;
                 })
+                .sorted(MOST_RECENT_FIRST)
                 .map(this::mapToStaffDemandeResponse)
                 .collect(Collectors.toList());
     }

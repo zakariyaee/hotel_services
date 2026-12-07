@@ -1479,22 +1479,48 @@
 .modal-footer {
   padding: 16px 24px;
   border-top: 1px solid #f0eee8;
+}
+
+.modal-footer,
+.cancel-actions {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: flex-end;
+  gap: 8px;
+}
 
-  .btn-modal-close {
-    background: #f0eee8;
-    border: none;
-    padding: 8px 18px;
-    border-radius: 8px;
-    font-size: 13px;
-    font-weight: 700;
-    color: var(--forest, #183d34);
-    cursor: pointer;
+.btn-modal-close,
+.btn-cancel-demande,
+.btn-confirm-cancel,
+.btn-abort-cancel {
+  background: #f0eee8;
+  border: none;
+  padding: 8px 18px;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--forest, #183d34);
+  cursor: pointer;
 
-    &:hover {
-      background: #e4e3dd;
-    }
+  &:hover:not(:disabled) {
+    background: #e4e3dd;
+  }
+
+  &:disabled {
+    background: #e4e3dd;
+    color: #555951;
+    cursor: not-allowed;
+  }
+}
+
+.btn-confirm-cancel:not(:disabled) {
+  background: var(--forest, #183d34);
+  color: #fff;
+
+  &:hover {
+    background: #123129;
   }
 }
 
