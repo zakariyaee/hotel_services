@@ -52,6 +52,8 @@ export class ClientDashboardComponent implements OnInit, OnDestroy {
 
   // Backend state
   services = signal<Service[]>([]);
+  servicesLoading = signal(false);
+  servicesLoaded = signal(false);
   demandes = signal<Demande[]>([]);
   isLoading = signal<boolean>(false);
   isSubmitting = signal<boolean>(false);
@@ -68,7 +70,7 @@ export class ClientDashboardComponent implements OnInit, OnDestroy {
   demandeHistory = signal<HistoriqueDemande[]>([]);
 
   // Les cartes sont construites depuis le catalogue administré en base.
-  serviceCards: ServiceCardDef[] = [];
+  serviceCards = signal<ServiceCardDef[]>([]);
 
   // Screen 2 Form State
   selectedServiceCard: ServiceCardDef | null = null;
@@ -204,14 +206,22 @@ export class ClientDashboardComponent implements OnInit, OnDestroy {
 
   loadBackendData(): void {
     this.isLoading.set(true);
+    this.servicesLoading.set(true);
+    this.servicesLoaded.set(false);
 
     // 1. Le client ne voit que les services actifs du catalogue admin.
     this.serviceService.getAvailable().subscribe({
       next: (svcs) => {
         this.services.set(svcs);
         this.mapServicesToCards(svcs);
+        this.servicesLoading.set(false);
+        this.servicesLoaded.set(true);
       },
-      error: (err) => console.warn('Could not load services from backend', err),
+      error: (err) => {
+        console.warn('Could not load services from backend', err);
+        this.servicesLoading.set(false);
+        this.servicesLoaded.set(true);
+      },
     });
 
     // 2. Fetch all demandes for this client
@@ -238,9 +248,9 @@ export class ClientDashboardComponent implements OnInit, OnDestroy {
   }
 
   private mapServicesToCards(svcs: Service[]): void {
-    this.serviceCards = svcs
+    this.serviceCards.set(svcs
       .filter(service => service.disponibilite && service.idService)
-      .map((service, index) => this.toServiceCard(service, index));
+      .map((service, index) => this.toServiceCard(service, index)));
   }
 
   private toServiceCard(service: Service, index: number): ServiceCardDef {
