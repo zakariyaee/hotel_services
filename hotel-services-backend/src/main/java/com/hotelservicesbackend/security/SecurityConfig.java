@@ -45,7 +45,7 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 // Routes publiques
                 .requestMatchers("/api/auth/**").permitAll()
-                .requestMatchers(HttpMethod.GET, "/actuator/health").permitAll()
+                .requestMatchers(HttpMethod.GET, "/actuator/health", "/actuator/health/readiness").permitAll()
                 .requestMatchers("/ws/**").permitAll()
                 // Routes réservées au personnel / superviseur et gestion des affectations
                 .requestMatchers("/api/staff/personnel/**").hasAnyRole("PERSONNEL", "STAFF", "RECEPTIONNISTE", "EMPLOYE", "ADMIN")

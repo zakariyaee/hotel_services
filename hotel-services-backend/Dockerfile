@@ -1,8 +1,11 @@
-FROM maven:3.9-eclipse-temurin-21 AS build
+FROM maven:3.9-eclipse-temurin-21 AS test
 WORKDIR /build
 COPY pom.xml .
 RUN mvn -B -ntp dependency:go-offline
 COPY src ./src
+RUN mvn -B -ntp test
+
+FROM test AS build
 RUN mvn -B -ntp -DskipTests package && cp target/*.jar /hotel-services.jar
 
 FROM eclipse-temurin:21-jre-alpine

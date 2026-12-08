@@ -23,8 +23,11 @@ services:
       SPRING_DATASOURCE_USERNAME: hotel_app
       SPRING_DATASOURCE_PASSWORD: "${HOTEL_DB_PASSWORD:?Définir HOTEL_DB_PASSWORD dans .env}"
       SPRING_SQL_INIT_MODE: "${HOTEL_SQL_INIT_MODE:-always}"
+      SPRING_PROFILES_ACTIVE: "${HOTEL_SPRING_PROFILES:-demo}"
       SERVER_FORWARD_HEADERS_STRATEGY: framework
       MANAGEMENT_HEALTH_MAIL_ENABLED: "false"
+      MANAGEMENT_ENDPOINT_HEALTH_PROBES_ENABLED: "true"
+      MANAGEMENT_ENDPOINT_HEALTH_GROUP_READINESS_INCLUDE: "readinessState,db"
       APP_FRONTEND_URL: "${HOTEL_PUBLIC_URL:-http://localhost:${HOTEL_PORT:-8080}}"
       JWT_SECRET: "${HOTEL_JWT_SECRET:?Définir HOTEL_JWT_SECRET dans .env}"
       SPRING_MAIL_HOST: "${SPRING_MAIL_HOST:-smtp.gmail.com}"
@@ -36,7 +39,7 @@ services:
       db:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8090/actuator/health"]
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8090/actuator/health/readiness"]
       interval: 10s
       timeout: 5s
       start_period: 40s

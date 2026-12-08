@@ -6,6 +6,7 @@ import com.hotelservicesbackend.entity.Departement;
 import com.hotelservicesbackend.entity.Personnel;
 import com.hotelservicesbackend.entity.enums.Role;
 import com.hotelservicesbackend.repository.*;
+import com.hotelservicesbackend.util.HotelTime;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
@@ -43,8 +44,8 @@ class StaffAvailabilityTest {
         agent.setActif(true);
         agent.setDisponible(true);
         agent.setDepartement(dept);
-        LocalTime now = LocalTime.now();
-        LocalDate today = LocalDate.now();
+        LocalTime now = HotelTime.currentTime();
+        LocalDate today = HotelTime.today();
         agent.setHeureDebut(LocalDateTime.of(today, now.plusHours(1)));
         agent.setHeureFin(LocalDateTime.of(today, now.plusHours(2)));
 

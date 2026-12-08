@@ -35,6 +35,40 @@ class DemandeServiceAnnulationTest {
     }
 
     @Test
+    void refuseAnnulationQuandInterventionEstEnCoursMemeSiLeDelaiResteOuvert() {
+        var fixture = fixture();
+        fixture.demande.setStatut(StatutDemande.EN_COURS);
+        when(fixture.demandes.verrouillerPourSuivi(8L)).thenReturn(Optional.of(fixture.demande));
+        when(fixture.utilisateurs.findByEmail("client@example.test")).thenReturn(Optional.of(fixture.client));
+
+        var erreur = assertThrows(ResponseStatusException.class, () -> fixture.service.update(8L,
+                new DemandeUpdateRequest(null, StatutDemande.ANNULEE, null, null, null), "client@example.test"));
+
+        assertEquals(HttpStatus.CONFLICT, erreur.getStatusCode());
+        assertEquals(StatutDemande.EN_COURS, fixture.demande.getStatut());
+        verify(fixture.demandes, never()).save(any());
+        verifyNoInteractions(fixture.notifications);
+    }
+
+    @Test
+    void interditAnnulationDeLaDemandeDUnAutreClient() {
+        var fixture = fixture();
+        var autre = new Client();
+        autre.setIdUtilisateur(5L);
+        autre.setRole(Role.CLIENT);
+        when(fixture.demandes.verrouillerPourSuivi(8L)).thenReturn(Optional.of(fixture.demande));
+        when(fixture.utilisateurs.findByEmail("autre@example.test")).thenReturn(Optional.of(autre));
+
+        var erreur = assertThrows(ResponseStatusException.class, () -> fixture.service.update(8L,
+                new DemandeUpdateRequest(null, StatutDemande.ANNULEE, null, null, null), "autre@example.test"));
+
+        assertEquals(HttpStatus.FORBIDDEN, erreur.getStatusCode());
+        assertEquals(StatutDemande.EN_ATTENTE, fixture.demande.getStatut());
+        verify(fixture.demandes, never()).save(any());
+        verifyNoInteractions(fixture.notifications);
+    }
+
+    @Test
     void refuseAnnulationApresLaLimite() {
         var fixture = fixture();
         fixture.demande.setLimiteAnnulation(Instant.now().minusSeconds(1));

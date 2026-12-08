@@ -10,13 +10,16 @@ public final class WorkingHoursPolicy {
     }
 
     public static boolean isWithin(LocalDateTime startDateTime, LocalDateTime endDateTime) {
+        return isWithin(startDateTime, endDateTime, HotelTime.currentTime());
+    }
+
+    static boolean isWithin(LocalDateTime startDateTime, LocalDateTime endDateTime, LocalTime now) {
         if (startDateTime == null || endDateTime == null) {
             return true;
         }
 
         LocalTime start = startDateTime.toLocalTime();
         LocalTime end = endDateTime.toLocalTime();
-        LocalTime now = HotelTime.currentTime();
 
         // Même heure de début et de fin : plage ouverte 24h/24.
         if (start.equals(end)) {
