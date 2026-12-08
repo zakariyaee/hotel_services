@@ -235,9 +235,7 @@ export class ClientDashboardComponent implements OnInit, OnDestroy {
 
     this.demandeService.getByClient(clientId).subscribe({
       next: (demandesList) => {
-        // Sort descending by id or date so latest is first
-        const sorted = [...demandesList].sort((a, b) => (b.idDemande || 0) - (a.idDemande || 0));
-        this.demandes.set(sorted);
+        this.demandes.set(demandesList);
         this.isLoading.set(false);
       },
       error: (err) => {

@@ -18,7 +18,7 @@ public interface DemandeRepository extends JpaRepository<Demande, Long> {
     @org.springframework.data.jpa.repository.Query("select d from Demande d where d.idDemande = :id")
     Optional<Demande> verrouillerPourSuivi(Long id);
     Optional<Demande> findByReferenceDemande(String referenceDemande);
-    List<Demande> findByClient_IdUtilisateur(Long idClient);
+    List<Demande> findByClient_IdUtilisateurOrderByDateCreationDescIdDemandeDesc(Long idClient);
     boolean existsByClient_IdUtilisateur(Long idClient);
     List<Demande> findByService_IdService(Long idService);
     List<Demande> findByStatut(StatutDemande statut);

@@ -69,7 +69,7 @@ public class DemandeService {
             return Collections.emptyList();
         }
         assertCanAccessClientData(clientId, requesterEmail);
-        return demandeRepository.findByClient_IdUtilisateur(clientId);
+        return demandeRepository.findByClient_IdUtilisateurOrderByDateCreationDescIdDemandeDesc(clientId);
     }
 
     public Demande findById(Long id) {
