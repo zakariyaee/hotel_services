@@ -63,9 +63,7 @@ class DemandeServiceAnnulationTest {
         demande.setStatut(StatutDemande.EN_ATTENTE);
         demande.setLimiteAnnulation(Instant.now().plusSeconds(300));
         var service = new DemandeService(demandes, mock(ServiceRepository.class), mock(ClientRepository.class),
-                mock(ReservationRepository.class), notifications, utilisateurs, mock(HistoriqueDemandeService.class),
-                mock(EmployeRepository.class), mock(EmployeCompetenceRepository.class),
-                mock(ServiceCompetenceRepository.class), mock(AffectationRepository.class));
+                mock(ReservationRepository.class), notifications, utilisateurs, mock(HistoriqueDemandeService.class));
         return new Fixture(service, demandes, notifications, utilisateurs, client, demande);
     }
 

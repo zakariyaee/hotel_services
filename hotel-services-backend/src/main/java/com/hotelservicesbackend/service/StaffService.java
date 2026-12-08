@@ -133,9 +133,9 @@ public class StaffService {
     public StaffDemandeResponse claimTask(Long idDemande, String email) {
         Employe employe = getEmployeByEmail(email);
 
-        // V?rification des rôles : Seul un employé de terrain (ou admin) peut auto-prendre une tâche simple
+        // Seul un employé de terrain (ou admin) peut prendre une tâche simple dans le pool.
         if (employe.getRole() != Role.EMPLOYE && employe.getRole() != Role.STAFF && employe.getRole() != Role.ADMIN) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Seul un employé de terrain (rôle EMPLOYE) peut auto-prendre en charge une tâche.");
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Seul un employé de terrain (rôle EMPLOYE) peut prendre en charge une tâche.");
         }
 
         Demande demande = demandeRepository.verrouillerPourSuivi(idDemande)

@@ -3,6 +3,7 @@ package com.hotelservicesbackend.entity;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.hotelservicesbackend.entity.enums.PrioriteDemande;
 import com.hotelservicesbackend.entity.enums.StatutDemande;
+import com.hotelservicesbackend.util.HotelTime;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -37,7 +38,7 @@ public class Demande {
 
     public java.time.Instant getLimiteAnnulation() {
         if (limiteAnnulation != null) return limiteAnnulation;
-        return dateCreation.atZone(java.time.ZoneId.systemDefault()).toInstant()
+        return dateCreation.atZone(HotelTime.ZONE_ID).toInstant()
                 .plusSeconds(60L * (service == null ? 10 : service.getDelaiAnnulationMinutes()));
     }
 
@@ -102,7 +103,7 @@ public class Demande {
     @PrePersist
     public void prePersist() {
         if (dateCreation == null) {
-            dateCreation = LocalDateTime.now();
+            dateCreation = HotelTime.now();
         }
         limiteAnnulation = getLimiteAnnulation();
         if (statut == null) {

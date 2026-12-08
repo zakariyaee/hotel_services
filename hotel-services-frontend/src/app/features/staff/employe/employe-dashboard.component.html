@@ -25,7 +25,7 @@
       </button>
       <button class="nav-item" [class.active]="activeTab === 'pending'" (click)="activeTab = 'pending'">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-        Affectation automatique
+        Tâches disponibles
         @if (poolTasks().length > 0) { <span class="nav-badge pool">{{ poolTasks().length }}</span> }
       </button>
     </nav>
@@ -90,9 +90,9 @@
         @if (myTasks().length === 0) {
           <div class="empty-state">
             
-            <h3>Aucune tâche assignée</h3>
-            <p>Les demandes éligibles vous sont affectées automatiquement pendant vos horaires de travail.</p>
-            <button class="btn-primary" (click)="activeTab = 'pending'">Voir les demandes en attente</button>
+            <h3>Aucune tâche prise en charge</h3>
+            <p>Consultez les tâches disponibles et prenez vous-même en charge celles que vous pouvez traiter.</p>
+            <button class="btn-primary" (click)="activeTab = 'pending'">Voir les tâches disponibles</button>
           </div>
         } @else {
           <div class="task-list">
@@ -132,12 +132,12 @@
       </section>
     }
 
-    <!-- DEMANDES EN ATTENTE D'AFFECTATION AUTOMATIQUE -->
+    <!-- DEMANDES DISPONIBLES À LA PRISE EN CHARGE -->
     @if (activeTab === 'pending' && !isLoading()) {
       <section class="task-section">
         <div class="section-header">
-          <h2>Demandes en attente d’affectation</h2>
-          <p class="section-desc">Les demandes simples sont attribuées automatiquement à un agent du département lorsqu’il est disponible et dans ses horaires.</p>
+          <h2>Tâches disponibles</h2>
+          <p class="section-desc">Consultez les demandes de votre département et prenez en charge celle que vous souhaitez traiter.</p>
           <button class="btn-refresh" (click)="loadAll()">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 4v6h-6M1 20v-6h6M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
             Actualiser
@@ -148,7 +148,7 @@
           <div class="empty-state">
             
             <h3>Aucune demande en attente</h3>
-            <p>Les nouvelles demandes éligibles vous seront affectées automatiquement pendant vos horaires de travail.</p>
+            <p>Les nouvelles demandes apparaîtront ici. Vous pouvez les prendre en charge vous-même.</p>
           </div>
         } @else {
           <div class="task-list">
@@ -156,7 +156,7 @@
               <div class="task-card task-available">
                 <div class="task-header">
                   <div class="task-ref">{{ task.referenceDemande }}</div>
-                  <span class="available-label">En attente d’affectation automatique</span>
+                  <span class="available-label">Disponible à la prise en charge</span>
                 </div>
                 <div class="task-service">
                   <strong>{{ task.serviceNom }}</strong>

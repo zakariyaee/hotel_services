@@ -41,6 +41,7 @@ import com.hotelservicesbackend.repository.ReservationRepository;
 import com.hotelservicesbackend.repository.ServiceCompetenceRepository;
 import com.hotelservicesbackend.repository.ServiceRepository;
 import com.hotelservicesbackend.repository.UtilisateurRepository;
+import com.hotelservicesbackend.util.HotelTime;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
@@ -50,7 +51,6 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
-import java.time.ZoneId;
 import java.util.List;
 
 @Component
@@ -205,7 +205,7 @@ public class DemoDataSeeder implements CommandLineRunner {
         token("QR-DEMO-REVOQUE", activeStay, LocalDateTime.now().plusDays(7), true);
 
         Demande pending = demand("DEMO-EN-ATTENTE-AUTO", activeClient, roomService, claire, null,
-                StatutDemande.EN_ATTENTE, PrioriteDemande.NORMALE, 35, LocalDateTime.now().minusMinutes(2), "Demande en attente d'affectation automatique.");
+                StatutDemande.EN_ATTENTE, PrioriteDemande.NORMALE, 35, LocalDateTime.now().minusMinutes(2), "Demande disponible pour une prise en charge manuelle.");
         demand("DEMO-PRISE-EN-CHARGE", activeClient, breakfast, claire, lucas,
                 StatutDemande.PRISE_EN_CHARGE, PrioriteDemande.HAUTE, 20, LocalDateTime.now().minusMinutes(10), "Demande affectée à un agent.");
         demand("DEMO-EN-COURS", activeClient, cleaning, claire, yasmine,
@@ -402,7 +402,7 @@ public class DemoDataSeeder implements CommandLineRunner {
         demand.setDateCreation(created);
         demand.setDateModification(created);
         demand.setCommentairesClient(comment);
-        demand.setLimiteAnnulation(created.plusMinutes(cancellationMinutes).atZone(ZoneId.systemDefault()).toInstant());
+        demand.setLimiteAnnulation(created.plusMinutes(cancellationMinutes).atZone(HotelTime.ZONE_ID).toInstant());
         if (status == StatutDemande.EN_COURS) {
             demand.setDatePriseEnCharge(created.plusMinutes(2));
             demand.setDateDebutTraitement(created.plusMinutes(5));

@@ -4,7 +4,7 @@ import com.hotelservicesbackend.entity.Demande;
 import com.hotelservicesbackend.entity.Service;
 import com.hotelservicesbackend.entity.enums.StatutDemande;
 import java.time.LocalDateTime;
-import java.time.ZoneId;
+import com.hotelservicesbackend.util.HotelTime;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -16,7 +16,7 @@ class AnnulationTest {
         d.setService(service);
         d.setDateCreation(LocalDateTime.of(2026, 11, 25, 10, 0));
         d.prePersist();
-        var fin = d.getDateCreation().atZone(ZoneId.systemDefault()).toInstant().plusSeconds(300);
+        var fin = d.getDateCreation().atZone(HotelTime.ZONE_ID).toInstant().plusSeconds(300);
         service.setDelaiAnnulationMinutes(10);
         assertEquals(fin, d.getLimiteAnnulation());
         d.setStatut(StatutDemande.EN_ATTENTE);
