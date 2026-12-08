@@ -487,6 +487,16 @@
   }
 }
 
+.services-loading {
+  grid-column: 1 / -1;
+  min-height: 120px;
+  display: grid;
+  place-items: center;
+  border: 1px dashed #cfc8b8;
+  color: #71827b;
+  font-size: 13px;
+}
+
 .history-section {
   margin-top: 24px;
   padding-top: 18px;
