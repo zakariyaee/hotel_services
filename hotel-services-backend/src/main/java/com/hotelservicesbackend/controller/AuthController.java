@@ -8,6 +8,7 @@ import com.hotelservicesbackend.service.AuthService;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
@@ -30,6 +31,9 @@ public class AuthController {
         } catch (BadCredentialsException e) {
             return ResponseEntity.status(401)
                     .body(Map.of("message", "Identifiant ou mot de passe incorrect"));
+        } catch (ResponseStatusException e) {
+            return ResponseEntity.status(e.getStatusCode())
+                    .body(Map.of("message", e.getReason() != null ? e.getReason() : "Connexion refusée"));
         } catch (Exception e) {
             return ResponseEntity.status(401)
                     .body(Map.of("message", "Authentification échouée"));

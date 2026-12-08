@@ -209,7 +209,7 @@
         @if (isLoading()) {
           <div class="demandes-loading">
             <div class="loading-spinner"></div>
-            <span>Synchronisation avec la base de données MySQL...</span>
+            <span>Synchronisation ...</span>
           </div>
         } @else if (filteredDemandes.length === 0) {
           <div class="demandes-empty-state">
@@ -542,7 +542,7 @@
               <div class="step-bullet">✓</div>
               <div class="step-text">
                 <strong>Demande enregistrée</strong>
-                <small>Persistée en base de données MySQL</small>
+                <small>Nous avons bien reçu votre demande</small>
               </div>
             </div>
             <div class="step-item" [class.step-completed]="selectedModalDemande.status !== 'EN_ATTENTE'">

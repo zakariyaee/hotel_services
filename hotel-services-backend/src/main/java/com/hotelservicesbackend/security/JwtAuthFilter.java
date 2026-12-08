@@ -1,5 +1,8 @@
 package com.hotelservicesbackend.security;
 
+import com.hotelservicesbackend.repository.ReservationRepository;
+import com.hotelservicesbackend.util.HotelTime;
+import com.hotelservicesbackend.util.ReservationAccessPolicy;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -19,10 +22,13 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
     private final JwtUtil jwtUtil;
     private final UserDetailsServiceImpl userDetailsService;
+    private final ReservationRepository reservationRepository;
 
-    public JwtAuthFilter(JwtUtil jwtUtil, UserDetailsServiceImpl userDetailsService) {
+    public JwtAuthFilter(JwtUtil jwtUtil, UserDetailsServiceImpl userDetailsService,
+                         ReservationRepository reservationRepository) {
         this.jwtUtil = jwtUtil;
         this.userDetailsService = userDetailsService;
+        this.reservationRepository = reservationRepository;
     }
 
     @Override
@@ -48,7 +54,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             if (userEmail != null && SecurityContextHolder.getContext().getAuthentication() == null) {
                 UserDetails userDetails = userDetailsService.loadUserByUsername(userEmail);
 
-                if (jwtUtil.isTokenValid(jwt, userDetails)) {
+                if (jwtUtil.isTokenValid(jwt, userDetails) && clientReservationIsActive(jwt)) {
                     UsernamePasswordAuthenticationToken authToken = new UsernamePasswordAuthenticationToken(
                             userDetails,
                             null,
@@ -64,6 +70,25 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         }
 
         filterChain.doFilter(request, response);
+    }
+
+    private boolean clientReservationIsActive(String jwt) {
+        if (!"CLIENT".equalsIgnoreCase(jwtUtil.extractRole(jwt))) {
+            return true;
+        }
+
+        Long reservationId = jwtUtil.extractReservationId(jwt);
+        if (reservationId != null) {
+            return reservationRepository.findById(reservationId)
+                    .map(reservation -> ReservationAccessPolicy.isActive(reservation, HotelTime.today()))
+                    .orElse(false);
+        }
+
+        Long userId = jwtUtil.extractUserId(jwt);
+        return userId != null && ReservationAccessPolicy.hasActiveReservation(
+                reservationRepository.findByClient_IdUtilisateur(userId),
+                HotelTime.today()
+        );
     }
 }
 

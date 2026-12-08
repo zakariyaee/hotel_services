@@ -17,6 +17,8 @@ services:
   backend:
     build: ./hotel-services-backend
     environment:
+      APP_TIMEZONE: "${APP_TIMEZONE:-Africa/Casablanca}"
+      TZ: "${APP_TIMEZONE:-Africa/Casablanca}"
       SPRING_DATASOURCE_URL: "jdbc:mysql://db:3306/hotel_services_db?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true"
       SPRING_DATASOURCE_USERNAME: hotel_app
       SPRING_DATASOURCE_PASSWORD: "${HOTEL_DB_PASSWORD:?Définir HOTEL_DB_PASSWORD dans .env}"
@@ -45,6 +47,7 @@ services:
   db:
     image: mariadb:11.4
     environment:
+      TZ: "${APP_TIMEZONE:-Africa/Casablanca}"
       MARIADB_DATABASE: hotel_services_db
       MARIADB_USER: hotel_app
       MARIADB_PASSWORD: "${HOTEL_DB_PASSWORD:?Définir HOTEL_DB_PASSWORD dans .env}"

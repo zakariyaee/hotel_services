@@ -11,11 +11,13 @@ import com.hotelservicesbackend.entity.Departement;
 import com.hotelservicesbackend.entity.Employe;
 import com.hotelservicesbackend.entity.Reservation;
 import com.hotelservicesbackend.entity.Utilisateur;
-import com.hotelservicesbackend.entity.enums.StatutReservation;
+import com.hotelservicesbackend.repository.ReservationRepository;
 import com.hotelservicesbackend.repository.ClientAccessTokenRepository;
 import com.hotelservicesbackend.repository.EmployeRepository;
 import com.hotelservicesbackend.repository.UtilisateurRepository;
 import com.hotelservicesbackend.security.JwtUtil;
+import com.hotelservicesbackend.util.HotelTime;
+import com.hotelservicesbackend.util.ReservationAccessPolicy;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.userdetails.UserDetails;
@@ -23,7 +25,6 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Service
@@ -35,6 +36,7 @@ public class AuthService {
     private final JwtUtil jwtUtil;
     private final UserDetailsService userDetailsService;
     private final EmployeRepository employeRepository;
+    private final ReservationRepository reservationRepository;
 
     public AuthService(
             UtilisateurRepository utilisateurRepository,
@@ -42,7 +44,8 @@ public class AuthService {
             AuthenticationManager authenticationManager,
             JwtUtil jwtUtil,
             UserDetailsService userDetailsService,
-            EmployeRepository employeRepository
+            EmployeRepository employeRepository,
+            ReservationRepository reservationRepository
     ) {
         this.utilisateurRepository = utilisateurRepository;
         this.clientAccessTokenRepository = clientAccessTokenRepository;
@@ -50,6 +53,7 @@ public class AuthService {
         this.jwtUtil = jwtUtil;
         this.userDetailsService = userDetailsService;
         this.employeRepository = employeRepository;
+        this.reservationRepository = reservationRepository;
     }
 
     public LoginResponse login(LoginRequest request) {
@@ -61,6 +65,21 @@ public class AuthService {
         // Récupération de l'utilisateur depuis la base
         Utilisateur utilisateur = utilisateurRepository.findByEmail(request.email())
                 .orElseThrow(() -> new RuntimeException("Utilisateur non trouvé"));
+
+        // Les comptes internes restent accessibles. Un compte client, lui, ne
+        // peut ouvrir une session que pendant un séjour confirmé/en cours.
+        if (utilisateur.getRole() == com.hotelservicesbackend.entity.enums.Role.CLIENT) {
+            boolean activeReservation = ReservationAccessPolicy.hasActiveReservation(
+                    reservationRepository.findByClient_IdUtilisateur(utilisateur.getIdUtilisateur()),
+                    HotelTime.today()
+            );
+            if (!activeReservation) {
+                throw new org.springframework.web.server.ResponseStatusException(
+                        org.springframework.http.HttpStatus.FORBIDDEN,
+                        "Connexion refusée : aucune réservation active pour ce compte."
+                );
+            }
+        }
 
         // Chargement des UserDetails pour générer le token
         UserDetails userDetails = userDetailsService.loadUserByUsername(request.email());
@@ -95,7 +114,7 @@ public class AuthService {
             throw new IllegalStateException("Ce code d'accès a été révoqué.");
         }
 
-        if (accessToken.getDateExpiration().isBefore(LocalDateTime.now())) {
+        if (accessToken.getDateExpiration().isBefore(HotelTime.now())) {
             throw new IllegalStateException("Ce code d'accès a expiré.");
         }
 
@@ -104,21 +123,8 @@ public class AuthService {
             throw new IllegalStateException("Aucune réservation associée à ce code.");
         }
 
-        LocalDate today = LocalDate.now();
-        if (reservation.getDateDebut() != null && today.isBefore(reservation.getDateDebut())) {
-            throw new IllegalStateException("Votre séjour n'a pas encore commencé (début prévu le " + reservation.getDateDebut() + ").");
-        }
-
-        if (reservation.getStatut() == StatutReservation.ANNULEE) {
-            throw new IllegalStateException("Cette réservation a été annulée.");
-        }
-
-        if (reservation.getStatut() == StatutReservation.TERMINEE) {
-            throw new IllegalStateException("Votre séjour est terminé (fin le " + reservation.getDateFin() + "). Le code n'est plus actif.");
-        }
-
-        if (reservation.getDateFin() != null && today.isAfter(reservation.getDateFin()) && reservation.getStatut() != StatutReservation.EN_COURS) {
-            throw new IllegalStateException("Votre séjour est terminé (fin le " + reservation.getDateFin() + "). Le code n'est plus actif.");
+        if (!ReservationAccessPolicy.isActive(reservation, HotelTime.today())) {
+            throw new IllegalStateException(ReservationAccessPolicy.accessRefusalMessage(reservation, HotelTime.today()));
         }
 
         // Incrémentation du compteur d'utilisations

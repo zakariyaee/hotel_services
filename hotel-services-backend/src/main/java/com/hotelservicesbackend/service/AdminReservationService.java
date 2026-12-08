@@ -13,6 +13,7 @@ import com.hotelservicesbackend.repository.ChambreRepository;
 import com.hotelservicesbackend.repository.ClientAccessTokenRepository;
 import com.hotelservicesbackend.repository.ClientRepository;
 import com.hotelservicesbackend.repository.ReservationRepository;
+import com.hotelservicesbackend.util.HotelTime;
 import org.springframework.http.HttpStatus;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -122,6 +123,8 @@ public class AdminReservationService {
         reservation.setChambre(chambre);
         reservation.setDateDebut(request.dateDebut());
         reservation.setDateFin(request.dateFin());
+        // Le statut métier reste celui utilisé par le parcours de création.
+        // L'accès est toutefois déterminé séparément par les dates du séjour.
         reservation.setStatut(StatutReservation.EN_COURS);
         reservation.setTypeReservation(request.typeReservation() != null && !request.typeReservation().isBlank()
                 ? request.typeReservation().trim()
@@ -132,7 +135,7 @@ public class AdminReservationService {
         // 4. Génération du token d'accès client
         ClientAccessToken token = new ClientAccessToken();
         token.setTokenHash(generatedCode);
-        token.setDateCreation(LocalDateTime.now());
+        token.setDateCreation(HotelTime.now());
         token.setDateExpiration(request.dateFin().atTime(23, 59, 59));
         token.setRevoked(false);
         token.setNbrUtilisations(0);

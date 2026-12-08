@@ -16,8 +16,15 @@ import { AdminUtilisateur, CreateAdminUtilisateurDto } from '../../core/models/a
 import { Role } from '../../core/models/enums.model';
 import { Client } from '../../core/models/client.model';
 import { AdminStatistics } from '../../core/models/admin-statistics.model';
-import { Competence, EmployeCompetence, ServiceCompetence } from '../../core/models/competence.model';
-import { CompetenceService } from '../../core/services/competence.service';
+
+function localDateInputValue(daysFromToday = 0): string {
+  const date = new Date();
+  date.setDate(date.getDate() + daysFromToday);
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
 
 @Component({
   selector: 'app-admin-crud',
@@ -28,7 +35,7 @@ import { CompetenceService } from '../../core/services/competence.service';
 })
 export class AdminCrudComponent implements OnInit {
   // Navigation tabs in Admin
-  activeTab: 'reservations' | 'services' | 'departements' | 'utilisateurs' | 'competences' | 'statistiques' = 'reservations';
+  activeTab: 'reservations' | 'services' | 'departements' | 'utilisateurs' | 'statistiques' = 'reservations';
 
   // Signals for data
   readonly reservations = signal<AdminReservation[]>([]);
@@ -38,18 +45,9 @@ export class AdminCrudComponent implements OnInit {
   readonly utilisateurs = signal<AdminUtilisateur[]>([]);
   readonly clients = signal<Client[]>([]);
   readonly statistics = signal<AdminStatistics | null>(null);
-  readonly competences = signal<Competence[]>([]);
-  readonly employeCompetences = signal<EmployeCompetence[]>([]);
-  readonly serviceCompetences = signal<ServiceCompetence[]>([]);
   readonly message = signal('');
   readonly isLoading = signal(false);
 
-  competenceId: number | null = null;
-  competenceForm = { nom: '', description: '' };
-  selectedEmployeeId: number | null = null;
-  employeeCompetenceForm = { idCompetence: 0, niveau: 'INTERMEDIAIRE', certification: '', dateExpiration: '' };
-  selectedServiceId: number | null = null;
-  serviceCompetenceForm = { idCompetence: 0, niveauMinimum: 'DEBUTANT', obligatoire: true };
 
   // Reservation State & Modals
   showCreateReservationModal = false;
@@ -64,8 +62,8 @@ export class AdminCrudComponent implements OnInit {
     clientEmail: '',
     clientTel: '',
     idChambre: 1,
-    dateDebut: new Date().toISOString().split('T')[0],
-    dateFin: new Date(Date.now() + 7 * 86400000).toISOString().split('T')[0],
+    dateDebut: localDateInputValue(),
+    dateFin: localDateInputValue(7),
     typeReservation: 'Séjour Prestige & Confort',
   };
 
@@ -118,15 +116,14 @@ export class AdminCrudComponent implements OnInit {
     private adminReservationApi: AdminReservationService,
     private utilisateurApi: AdminUtilisateurService,
     private clientApi: ClientService,
-    private statisticsApi: AdminStatisticsService,
-    private competenceApi: CompetenceService
+    private statisticsApi: AdminStatisticsService
   ) {}
 
   ngOnInit(): void {
     this.reloadAll();
   }
 
-  setTab(tab: 'reservations' | 'services' | 'departements' | 'utilisateurs' | 'competences' | 'statistiques'): void {
+  setTab(tab: 'reservations' | 'services' | 'departements' | 'utilisateurs' | 'statistiques'): void {
     this.activeTab = tab;
     this.message.set('');
   }
@@ -138,7 +135,6 @@ export class AdminCrudComponent implements OnInit {
     this.reloadChambres();
     this.reloadUtilisateurs();
     this.reloadClients();
-    this.reloadCompetences();
     this.reloadStatistics();
   }
 
@@ -175,106 +171,6 @@ export class AdminCrudComponent implements OnInit {
     });
   }
 
-  reloadCompetences(): void {
-    this.competenceApi.getAll().subscribe({
-      next: data => this.competences.set(data),
-      error: err => console.warn('Could not load competences', err),
-    });
-  }
-
-  get employeesForCompetence(): AdminUtilisateur[] {
-    return this.utilisateurs().filter(u => u.role === 'EMPLOYE' || u.role === 'STAFF' || u.role === 'PERSONNEL');
-  }
-
-  saveCompetence(): void {
-    if (!this.competenceForm.nom.trim()) {
-      this.message.set('Le nom de la compétence est obligatoire.');
-      return;
-    }
-    const request = this.competenceId === null
-      ? this.competenceApi.create(this.competenceForm)
-      : this.competenceApi.update(this.competenceId, this.competenceForm);
-    request.subscribe({
-      next: () => {
-        this.message.set('Compétence enregistrée.');
-        this.competenceId = null;
-        this.competenceForm = { nom: '', description: '' };
-        this.reloadCompetences();
-      },
-      error: err => this.message.set(err.error?.message || 'Impossible d’enregistrer la compétence.'),
-    });
-  }
-
-  editCompetence(competence: Competence): void {
-    this.competenceId = competence.idCompetence ?? null;
-    this.competenceForm = { nom: competence.nom, description: competence.description || '' };
-  }
-
-  deleteCompetence(id: number): void {
-    if (!confirm('Supprimer cette compétence ?')) return;
-    this.competenceApi.delete(id).subscribe({
-      next: () => { this.message.set('Compétence supprimée.'); this.reloadCompetences(); },
-      error: err => this.message.set(err.error?.message || 'Impossible de supprimer cette compétence.'),
-    });
-  }
-
-  loadEmployeeCompetences(): void {
-    if (!this.selectedEmployeeId) { this.employeCompetences.set([]); return; }
-    this.competenceApi.getForEmployee(this.selectedEmployeeId).subscribe({
-      next: data => this.employeCompetences.set(data),
-      error: err => this.message.set(err.error?.message || 'Impossible de charger les compétences.'),
-    });
-  }
-
-  assignCompetenceToEmployee(): void {
-    if (!this.selectedEmployeeId || !this.employeeCompetenceForm.idCompetence || !this.employeeCompetenceForm.niveau.trim()) {
-      this.message.set('Sélectionnez un employé, une compétence et un niveau.');
-      return;
-    }
-    this.competenceApi.assignToEmployee(this.selectedEmployeeId, {
-      ...this.employeeCompetenceForm,
-      dateExpiration: this.employeeCompetenceForm.dateExpiration || undefined,
-    }).subscribe({
-      next: () => { this.message.set('Compétence attribuée à l’employé.'); this.loadEmployeeCompetences(); },
-      error: err => this.message.set(err.error?.message || 'Impossible d’attribuer la compétence.'),
-    });
-  }
-
-  removeCompetenceFromEmployee(competenceId: number): void {
-    if (!this.selectedEmployeeId) return;
-    this.competenceApi.removeFromEmployee(this.selectedEmployeeId, competenceId).subscribe({
-      next: () => { this.message.set('Compétence retirée.'); this.loadEmployeeCompetences(); },
-      error: err => this.message.set(err.error?.message || 'Impossible de retirer la compétence.'),
-    });
-  }
-
-  loadServiceCompetences(): void {
-    if (!this.selectedServiceId) { this.serviceCompetences.set([]); return; }
-    this.competenceApi.getForService(this.selectedServiceId).subscribe({
-      next: data => this.serviceCompetences.set(data),
-      error: err => this.message.set(err.error?.message || 'Impossible de charger les compétences requises.'),
-    });
-  }
-
-  requireCompetenceForService(): void {
-    if (!this.selectedServiceId || !this.serviceCompetenceForm.idCompetence) {
-      this.message.set('Sélectionnez un service et une compétence.');
-      return;
-    }
-    this.competenceApi.requireForService(this.selectedServiceId, this.serviceCompetenceForm).subscribe({
-      next: () => { this.message.set('Compétence requise ajoutée au service.'); this.loadServiceCompetences(); },
-      error: err => this.message.set(err.error?.message || 'Impossible d’ajouter la compétence au service.'),
-    });
-  }
-
-  removeCompetenceFromService(competenceId: number): void {
-    if (!this.selectedServiceId) return;
-    this.competenceApi.removeFromService(this.selectedServiceId, competenceId).subscribe({
-      next: () => { this.message.set('Compétence retirée du service.'); this.loadServiceCompetences(); },
-      error: err => this.message.set(err.error?.message || 'Impossible de retirer la compétence du service.'),
-    });
-  }
-
   // --- GESTION DES RÉSERVATIONS & PASS QR CODE ---
   openCreateReservationModal(): void {
     this.reservationForm = {
@@ -283,8 +179,8 @@ export class AdminCrudComponent implements OnInit {
       clientEmail: '',
       clientTel: '',
       idChambre: this.chambres().length > 0 ? (this.chambres()[0].idChambre ?? 1) : 1,
-      dateDebut: new Date().toISOString().split('T')[0],
-      dateFin: new Date(Date.now() + 5 * 86400000).toISOString().split('T')[0],
+      dateDebut: localDateInputValue(),
+      dateFin: localDateInputValue(5),
       typeReservation: 'Séjour Prestige',
     };
     this.clientMode = this.clients().length > 0 ? 'existing' : 'new';
@@ -349,8 +245,34 @@ export class AdminCrudComponent implements OnInit {
     }
   }
 
-  printPass(): void {
-    window.print();
+  downloadQrCode(): void {
+    const qrCode = this.selectedReservation?.qrCodeBase64;
+    if (!qrCode) {
+      this.message.set('Le QR Code n’est pas disponible pour cette réservation.');
+      return;
+    }
+
+    try {
+      const [header, encoded] = qrCode.split(',', 2);
+      if (!encoded) throw new Error('Image QR invalide');
+
+      const mimeType = header.match(/data:(.*?);base64/)?.[1] || 'image/png';
+      const binary = atob(encoded);
+      const bytes = new Uint8Array(binary.length);
+      for (let index = 0; index < binary.length; index++) {
+        bytes[index] = binary.charCodeAt(index);
+      }
+
+      const blobUrl = URL.createObjectURL(new Blob([bytes], { type: mimeType }));
+      const link = document.createElement('a');
+      const room = this.selectedReservation?.numChambre || this.selectedReservation?.idChambre || 'hotel';
+      link.href = blobUrl;
+      link.download = `qr-code-chambre-${room}.png`;
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(blobUrl), 1000);
+    } catch {
+      this.message.set('Impossible de télécharger le QR Code.');
+    }
   }
 
   // --- GESTION DES SERVICES ---

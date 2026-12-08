@@ -7,6 +7,9 @@ import com.hotelservicesbackend.entity.enums.Role;
 import com.hotelservicesbackend.entity.enums.StatutDemande;
 import com.hotelservicesbackend.entity.enums.StatutReservation;
 import com.hotelservicesbackend.repository.*;
+import com.hotelservicesbackend.util.HotelTime;
+import com.hotelservicesbackend.util.ReservationAccessPolicy;
+import com.hotelservicesbackend.util.WorkingHoursPolicy;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -294,13 +297,7 @@ public class StaffService {
     }
 
     private boolean isWithinWorkingHours(Employe employee) {
-        if (employee.getHeureDebut() == null || employee.getHeureFin() == null) return true;
-        LocalTime start = employee.getHeureDebut().toLocalTime();
-        LocalTime end = employee.getHeureFin().toLocalTime();
-        LocalTime now = LocalTime.now();
-        if (start.equals(end)) return true;
-        if (start.isBefore(end)) return !now.isBefore(start) && !now.isAfter(end);
-        return !now.isBefore(start) || !now.isAfter(end);
+        return WorkingHoursPolicy.isWithin(employee.getHeureDebut(), employee.getHeureFin());
     }
 
     @Transactional
@@ -416,7 +413,7 @@ public class StaffService {
 
     public List<RoomGuestOption> getRoomGuestOptions() {
         List<Reservation> activeReservations = reservationRepository.findAll().stream()
-                .filter(r -> r.getStatut() == StatutReservation.EN_COURS || r.getStatut() == StatutReservation.CONFIRMEE)
+                .filter(r -> ReservationAccessPolicy.isActive(r, HotelTime.today()))
                 .toList();
 
         List<RoomGuestOption> options = new ArrayList<>();

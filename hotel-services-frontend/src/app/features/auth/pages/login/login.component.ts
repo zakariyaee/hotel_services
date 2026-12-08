@@ -186,9 +186,9 @@ export class LoginComponent implements OnInit, OnDestroy {
           this.isLoading.set(false);
           this.router.navigate(['/client']);
         },
-        error: () => {
+        error: (err) => {
           this.isLoading.set(false);
-          this.errorMessage.set('Code de séjour invalide ou expiré.');
+          this.errorMessage.set(err.error?.message ?? 'Code de séjour invalide ou expiré.');
         },
       });
       return;

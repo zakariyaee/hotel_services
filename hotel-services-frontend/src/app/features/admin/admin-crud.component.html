@@ -54,13 +54,6 @@
     </button>
     <button
       class="tab-btn"
-      [class.active]="activeTab === 'competences'"
-      (click)="setTab('competences')">
-      <span>Compétences</span>
-      <span class="badge">{{ competences().length }}</span>
-    </button>
-    <button
-      class="tab-btn"
       [class.active]="activeTab === 'statistiques'"
       (click)="setTab('statistiques')">
       <span>Statistiques</span>
@@ -464,179 +457,6 @@
     </div>
   }
 
-  <!-- TAB: COMPETENCES -->
-  @if (activeTab === 'competences') {
-    <div class="tab-content">
-      <div class="crud-grid">
-        <article class="card form-card">
-          <div class="card-header">
-            <h3>{{ competenceId === null ? 'Ajouter une compétence' : 'Modifier la compétence' }}</h3>
-            <p>Les compétences servent à qualifier les employés pour les futures affectations automatiques.</p>
-          </div>
-          <form (ngSubmit)="saveCompetence()" class="styled-form">
-            <div class="form-group">
-              <label>Nom de la compétence</label>
-              <input name="competenceNom" [(ngModel)]="competenceForm.nom" placeholder="Ex: Plomberie" required>
-            </div>
-            <div class="form-group">
-              <label>Description</label>
-              <textarea name="competenceDescription" [(ngModel)]="competenceForm.description" placeholder="Description de la compétence"></textarea>
-            </div>
-            <div class="form-actions">
-              <button class="btn btn-primary" type="submit">{{ competenceId === null ? 'Ajouter' : 'Enregistrer' }}</button>
-              @if (competenceId !== null) {
-                <button class="btn btn-secondary" type="button" (click)="competenceId = null; competenceForm = { nom: '', description: '' }">Annuler</button>
-              }
-            </div>
-          </form>
-        </article>
-
-        <article class="card list-card">
-          <div class="card-header"><h3>Référentiel des compétences</h3></div>
-          @for (competence of competences(); track competence.idCompetence) {
-            <div class="service-item">
-              <div class="service-main">
-                <strong>{{ competence.nom }}</strong>
-                <p class="service-desc">{{ competence.description || 'Aucune description' }}</p>
-              </div>
-              <div class="service-actions">
-                <button class="btn btn-sm btn-outline" type="button" (click)="editCompetence(competence)">Modifier</button>
-                <button class="btn btn-sm btn-danger" type="button" (click)="deleteCompetence(competence.idCompetence!)">Supprimer</button>
-              </div>
-            </div>
-          } @empty {
-            <p class="text-muted">Aucune compétence configurée.</p>
-          }
-        </article>
-      </div>
-
-      <article class="card list-card" style="margin-top: 24px;">
-        <div class="card-header">
-          <h3>Compétences des employés</h3>
-          <p>Attribuez un niveau et une certification à chaque employé.</p>
-        </div>
-        <div class="styled-form">
-          <div class="form-row">
-            <div class="form-group">
-              <label>Employé</label>
-              <select name="selectedEmployee" [(ngModel)]="selectedEmployeeId" (ngModelChange)="loadEmployeeCompetences()">
-                <option [ngValue]="null">-- Choisir un employé --</option>
-                @for (employee of employeesForCompetence; track employee.idUtilisateur) {
-                  <option [ngValue]="employee.idUtilisateur">{{ employee.prenom }} {{ employee.nom }} — {{ employee.poste || employee.role }}</option>
-                }
-              </select>
-            </div>
-            <div class="form-group">
-              <label>Compétence</label>
-              <select name="employeeCompetence" [(ngModel)]="employeeCompetenceForm.idCompetence">
-                <option [ngValue]="0">-- Choisir une compétence --</option>
-                @for (competence of competences(); track competence.idCompetence) {
-                  <option [ngValue]="competence.idCompetence">{{ competence.nom }}</option>
-                }
-              </select>
-            </div>
-          </div>
-          <div class="form-row">
-            <div class="form-group">
-              <label>Niveau</label>
-              <select name="competenceLevel" [(ngModel)]="employeeCompetenceForm.niveau">
-                <option value="DEBUTANT">Débutant</option>
-                <option value="INTERMEDIAIRE">Intermédiaire</option>
-                <option value="EXPERT">Expert</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label>Certification</label>
-              <input name="competenceCertification" [(ngModel)]="employeeCompetenceForm.certification" placeholder="Optionnel">
-            </div>
-            <div class="form-group">
-              <label>Expiration</label>
-              <input name="competenceExpiration" type="date" [(ngModel)]="employeeCompetenceForm.dateExpiration">
-            </div>
-          </div>
-          <button class="btn btn-primary" type="button" (click)="assignCompetenceToEmployee()">Attribuer la compétence</button>
-
-          @if (selectedEmployeeId) {
-            <div class="services-list" style="margin-top: 18px;">
-              @for (item of employeCompetences(); track item.idEmployeCompetence) {
-                <div class="service-item">
-                  <div class="service-main">
-                    <strong>{{ item.nomCompetence }}</strong>
-                    <p class="service-desc">Niveau : {{ item.niveau }} · {{ item.certification || 'Sans certification' }}</p>
-                  </div>
-                  <button class="btn btn-sm btn-danger" type="button" (click)="removeCompetenceFromEmployee(item.idCompetence)">Retirer</button>
-                </div>
-              } @empty {
-                <p class="text-muted">Aucune compétence attribuée à cet employé.</p>
-              }
-            </div>
-          }
-        </div>
-      </article>
-
-      <article class="card list-card" style="margin-top: 24px;">
-        <div class="card-header">
-          <h3>Compétences requises par service</h3>
-          <p>Un service simple ne sera affecté automatiquement qu’à un employé possédant les compétences obligatoires.</p>
-        </div>
-        <div class="styled-form">
-          <div class="form-row">
-            <div class="form-group">
-              <label>Service</label>
-              <select name="selectedServiceForCompetence" [(ngModel)]="selectedServiceId" (ngModelChange)="loadServiceCompetences()">
-                <option [ngValue]="null">-- Choisir un service --</option>
-                @for (service of services(); track service.idService) {
-                  <option [ngValue]="service.idService">{{ service.nom }}</option>
-                }
-              </select>
-            </div>
-            <div class="form-group">
-              <label>Compétence</label>
-              <select name="requiredServiceCompetence" [(ngModel)]="serviceCompetenceForm.idCompetence">
-                <option [ngValue]="0">-- Choisir une compétence --</option>
-                @for (competence of competences(); track competence.idCompetence) {
-                  <option [ngValue]="competence.idCompetence">{{ competence.nom }}</option>
-                }
-              </select>
-            </div>
-          </div>
-          <div class="form-row">
-            <div class="form-group">
-              <label>Niveau minimum</label>
-              <select name="requiredLevel" [(ngModel)]="serviceCompetenceForm.niveauMinimum">
-                <option value="DEBUTANT">Débutant</option>
-                <option value="INTERMEDIAIRE">Intermédiaire</option>
-                <option value="EXPERT">Expert</option>
-              </select>
-            </div>
-            <label class="checkbox-container simple" style="margin-top: 24px;">
-              <input name="requiredMandatory" type="checkbox" [(ngModel)]="serviceCompetenceForm.obligatoire">
-              <span class="checkmark"></span>
-              <span>Compétence obligatoire</span>
-            </label>
-          </div>
-          <button class="btn btn-primary" type="button" (click)="requireCompetenceForService()">Ajouter au service</button>
-
-          @if (selectedServiceId) {
-            <div class="services-list" style="margin-top: 18px;">
-              @for (item of serviceCompetences(); track item.idServiceCompetence) {
-                <div class="service-item">
-                  <div class="service-main">
-                    <strong>{{ item.nomCompetence }}</strong>
-                    <p class="service-desc">Niveau minimum : {{ item.niveauMinimum }} · {{ item.obligatoire ? 'Obligatoire' : 'Optionnelle' }}</p>
-                  </div>
-                  <button class="btn btn-sm btn-danger" type="button" (click)="removeCompetenceFromService(item.idCompetence)">Retirer</button>
-                </div>
-              } @empty {
-                <p class="text-muted">Aucune compétence requise pour ce service.</p>
-              }
-            </div>
-          }
-        </div>
-      </article>
-    </div>
-  }
-
   <!-- TAB 4: EQUIPE & UTILISATEURS (AFFECTATION AUX DEPARTEMENTS) -->
   @if (activeTab === 'utilisateurs') {
     <div class="tab-content utilisateurs-view">
@@ -993,9 +813,9 @@
 
         <!-- Boutons d'action pour le réceptionniste / admin -->
         <div class="pass-modal-actions">
-          <button class="btn btn-primary" (click)="printPass()">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
-            Imprimer le Pass
+          <button class="btn btn-primary" (click)="downloadQrCode()">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>
+            Télécharger le QR Code seul
           </button>
           <button class="btn btn-secondary" (click)="copyLoginUrl()">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>

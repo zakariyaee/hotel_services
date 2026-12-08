@@ -5,7 +5,6 @@ import com.hotelservicesbackend.dto.DemandeUpdateRequest;
 import com.hotelservicesbackend.entity.*;
 import com.hotelservicesbackend.entity.enums.PrioriteDemande;
 import com.hotelservicesbackend.entity.enums.StatutDemande;
-import com.hotelservicesbackend.entity.enums.StatutReservation;
 import com.hotelservicesbackend.repository.ClientRepository;
 import com.hotelservicesbackend.repository.DemandeRepository;
 import com.hotelservicesbackend.repository.AffectationRepository;
@@ -15,13 +14,15 @@ import com.hotelservicesbackend.repository.ReservationRepository;
 import com.hotelservicesbackend.repository.ServiceRepository;
 import com.hotelservicesbackend.repository.ServiceCompetenceRepository;
 import com.hotelservicesbackend.repository.UtilisateurRepository;
+import com.hotelservicesbackend.util.HotelTime;
+import com.hotelservicesbackend.util.ReservationAccessPolicy;
+import com.hotelservicesbackend.util.WorkingHoursPolicy;
 import org.springframework.http.HttpStatus;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.LocalTime;
 import java.util.Comparator;
 import java.util.Collections;
 import java.util.List;
@@ -106,13 +107,9 @@ public class DemandeService {
         assertCanCreateForClient(clientId, requesterEmail);
 
         // CDC01 & REQ-RES-ACT : Vérification stricte de l'éligibilité du séjour (réservation active)
-        LocalDate today = LocalDate.now();
+        LocalDate today = HotelTime.today();
         List<Reservation> clientReservations = reservationRepository.findByClient_IdUtilisateur(clientId);
-        boolean hasActiveStay = clientReservations.stream().anyMatch(r ->
-                (r.getStatut() == StatutReservation.EN_COURS || r.getStatut() == StatutReservation.CONFIRMEE)
-                && (r.getDateDebut() == null || !today.isBefore(r.getDateDebut()))
-                && (r.getDateFin() == null || !today.isAfter(r.getDateFin()))
-        );
+        boolean hasActiveStay = ReservationAccessPolicy.hasActiveReservation(clientReservations, today);
 
         if (!hasActiveStay) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN,
@@ -249,13 +246,7 @@ public class DemandeService {
     }
 
     private boolean isWithinWorkingHours(Employe employee) {
-        if (employee.getHeureDebut() == null || employee.getHeureFin() == null) return true;
-        LocalTime start = employee.getHeureDebut().toLocalTime();
-        LocalTime end = employee.getHeureFin().toLocalTime();
-        LocalTime now = LocalTime.now();
-        if (start.equals(end)) return true;
-        if (start.isBefore(end)) return !now.isBefore(start) && !now.isAfter(end);
-        return !now.isBefore(start) || !now.isAfter(end);
+        return WorkingHoursPolicy.isWithin(employee.getHeureDebut(), employee.getHeureFin());
     }
 
     private boolean hasRequiredCompetences(Employe employee, List<ServiceCompetence> required) {
