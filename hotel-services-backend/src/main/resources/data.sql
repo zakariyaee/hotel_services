@@ -13,7 +13,7 @@ INSERT IGNORE INTO departement (id_departement, nom, description, horaires_ouver
 (3, 'Conciergerie & Accueil', 'Assistance bagages, réservations extérieures et transports.', '24h/24 - 7j/7'),
 (4, 'Maintenance & Technique', 'Dépannage climatisation, électricité et équipements.', '08:00 - 20:00');
 
--- Services intra-hôteliers ; le room service peut être affecté automatiquement.
+-- Services intra-hôteliers. La colonne necessite_supervision distingue les circuits de prise en charge.
 INSERT IGNORE INTO service (id_service, nom, description, duree_estimee, disponibilite, image_url, id_departement, categorie, prix_indicatif, necessite_supervision) VALUES
 (1, 'Room Service Gourmet', 'Plateaux repas chauds, collations et boissons fraîches servis directement dans votre chambre.', 35, 1, 'https://images.unsplash.com/photo-1544025162-d76694265947?w=600', 1, 'Room Service', 32.0, 0),
 (2, 'Petit-Déjeuner Continental', 'Assortiment de viennoiseries, fruits frais, café/thé et jus d''orange pressé en chambre.', 20, 1, 'https://images.unsplash.com/photo-1533089860892-a7c6f0a88666?w=600', 1, 'Petit-Déjeuner', 18.0, 0),
@@ -105,3 +105,37 @@ INSERT IGNORE INTO demande (id_demande, reference_demande, date_creation, priori
 (2, 'DEM-2026-002', '2026-10-13 11:15:00', 'NORMALE', 'EN_ATTENTE', 20, 1, 2, NULL, NULL),
 (3, 'DEM-2026-003', '2026-10-13 11:30:00', 'NORMALE', 'EN_ATTENTE', 30, 1, 3, NULL, NULL),
 (4, 'DEM-2026-004', '2026-10-13 09:00:00', 'URGENTE', 'EN_COURS', 25, 1, 7, 2, NULL);
+
+-- Scénarios complémentaires pour la démo sans le profil Java demo.
+-- Les références uniques permettent de rejouer le script sans créer de doublons.
+INSERT IGNORE INTO demande (
+    reference_demande, date_creation, priorite, statut, temps_traitement_estime,
+    id_client, id_service, id_receptionniste, id_employe_assigne, date_prise_en_charge
+) VALUES
+('SQL-DEMO-ATTENTE', NOW() - INTERVAL 1 MINUTE, 'NORMALE', 'EN_ATTENTE', 35, 1, 1, NULL, NULL, NULL),
+('SQL-DEMO-AFFECTEE', NOW() - INTERVAL 2 MINUTE, 'HAUTE', 'PRISE_EN_CHARGE', 20, 1, 2, 2, 3, NOW() - INTERVAL 1 MINUTE);
+
+INSERT IGNORE INTO demande (
+    reference_demande, date_creation, priorite, statut, temps_traitement_estime,
+    id_client, id_service, id_receptionniste, id_employe_assigne, date_prise_en_charge,
+    date_debut_traitement, date_resolution, date_cloture, temps_traitement_reel
+) VALUES
+('SQL-DEMO-TERMINEE', NOW() - INTERVAL 1 DAY, 'NORMALE', 'TERMINEE', 35, 1, 1, 2, 3,
+    NOW() - INTERVAL 1 DAY + INTERVAL 2 MINUTE, NOW() - INTERVAL 1 DAY + INTERVAL 5 MINUTE,
+    NOW() - INTERVAL 1 DAY + INTERVAL 30 MINUTE, NOW() - INTERVAL 1 DAY + INTERVAL 30 MINUTE, 25);
+
+INSERT IGNORE INTO demande (
+    reference_demande, date_creation, priorite, statut, temps_traitement_estime,
+    id_client, id_service, id_receptionniste, motif_rejet, motif_annulation
+) VALUES
+('SQL-DEMO-REJETEE', NOW() - INTERVAL 2 DAY, 'HAUTE', 'REJETEE', 180, 1, 4, 2, 'Service indisponible sur ce créneau.', NULL),
+('SQL-DEMO-ANNULEE', NOW() - INTERVAL 3 DAY, 'BASSE', 'ANNULEE', 10, 1, 6, NULL, NULL, 'Annulée par le client.');
+
+INSERT INTO historique_demande (id_demande, nouveau_statut, date_changement, auteur, commentaire)
+SELECT d.id_demande, d.statut, COALESCE(d.date_cloture, d.date_prise_en_charge, d.date_creation),
+       'SEEDER_SQL', COALESCE(d.motif_rejet, d.motif_annulation, 'Demande de démonstration')
+FROM demande d
+WHERE d.reference_demande IN (
+    'SQL-DEMO-ATTENTE', 'SQL-DEMO-AFFECTEE', 'SQL-DEMO-TERMINEE', 'SQL-DEMO-REJETEE', 'SQL-DEMO-ANNULEE'
+)
+AND NOT EXISTS (SELECT 1 FROM historique_demande h WHERE h.id_demande = d.id_demande);
